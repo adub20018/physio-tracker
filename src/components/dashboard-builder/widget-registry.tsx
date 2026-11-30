@@ -27,6 +27,7 @@ import { CalendarHeatmap } from "@/components/charts/calendar-heatmap";
 import { WorkloadRatioChart } from "@/components/charts/workload-ratio-chart";
 import { LoadZoneChart } from "@/components/charts/load-zone-chart";
 import { WalkToleranceChart } from "@/components/charts/walk-tolerance-chart";
+import { WalkToleranceByDayChart } from "@/components/charts/walk-tolerance-by-day-chart";
 import { LagScatter } from "@/components/charts/scatter/lag-scatter";
 import { MultiScatter } from "@/components/charts/scatter/multi-scatter";
 import { PainCandleChart } from "@/components/charts/pain-candle-chart";
@@ -809,6 +810,32 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
         fullData={bundle.fullWalkTolerance}
         renderChart={(data) => (
           <WalkToleranceChart
+            points={data}
+            flareThreshold={ctx.flareThreshold}
+            fillHeight={ctx.fillHeight}
+            compact={ctx.compact}
+            hideLegend={ctx.hideLegend}
+          />
+        )}
+      />
+    ),
+  },
+  {
+    type: "chart-walk-tolerance-by-day",
+    label: "Walking tolerance by day",
+    category: "Dashboard charts",
+    defaultSize: { w: 12, h: 18 },
+    bounds: CHART_BOUNDS,
+    mobileDefaultSize: { w: 2, h: 18 },
+    mobileBounds: MOBILE_CHART_BOUNDS,
+    hint: 'Shows the same walk bars, but every walk from one day shares that day\'s column.\n\nUse it to answer: "How did my walks compare within the same day?"',
+    definitionId: DEFINITION_IDS.walkingTolerance,
+    render: (bundle, ctx) => (
+      <RangedChart
+        ctx={ctx}
+        fullData={bundle.fullWalkTolerance}
+        renderChart={(data) => (
+          <WalkToleranceByDayChart
             points={data}
             flareThreshold={ctx.flareThreshold}
             fillHeight={ctx.fillHeight}

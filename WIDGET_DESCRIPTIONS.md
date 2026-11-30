@@ -9,7 +9,7 @@ Reference doc, kept for planning what to build next. It is not loaded by the app
 so it can go stale — regenerate it from those two files rather than editing here
 and expecting the app to follow.
 
-- **29 widgets**: 7 stat tiles, 12 dashboard charts, 10 insights charts
+- **30 widgets**: 7 stat tiles, 13 dashboard charts, 10 insights charts
 - **25 variables**: 9 logged, 16 derived
 
 ---
@@ -96,6 +96,12 @@ Use it to answer: "Am I steadily progressing my rehabilitation program?"
 Shows each walk as a bar: how long it lasted, where pain started, and how bad it got.
 
 Use it to answer: "Am I able to walk for longer before it hurts?"
+
+#### Walking tolerance by day
+
+Shows the same walk bars, but every walk from one day shares that day's column.
+
+Use it to answer: "How did my walks compare within the same day?"
 
 #### Workload ratio (ACWR)
 
@@ -495,7 +501,7 @@ widget ideas are most likely to be worth something.
 | Correlation (r) | all six scatters (as a caption) |
 | Weekly averages | Weekly report card |
 | Timed walks | Walking tolerance, Best walk (7D) |
-| Walking tolerance | Walking tolerance, Best walk (7D) |
+| Walking tolerance | Walking tolerance, Walking tolerance by day, Best walk (7D) |
 
 Gaps worth noting:
 

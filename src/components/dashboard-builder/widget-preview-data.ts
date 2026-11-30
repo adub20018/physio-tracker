@@ -77,6 +77,12 @@ function buildMockDays(): DomainDay[] {
     const walkMinutes = clamp(7 + recovery * 16 + wave(i, 7, 2), 4, 26);
     const painOnset = clamp(4 + recovery * 20 + wave(i, 5, 2.5) - flareBump * 2, 1.5, 32);
     const stayedPainFree = painOnset >= walkMinutes;
+    // Roughly every third walking day gets a second, shorter post-physio walk
+    // that hurts sooner — the pattern the grouped-by-day chart exists for.
+    const hasSecondWalk = !isRestDay && i % 3 === 1;
+    const secondMinutes = clamp(walkMinutes * 0.55, 3, 14);
+    const secondOnset = clamp(painOnset * 0.5, 1, secondMinutes);
+
     const walks: DomainWalk[] = isRestDay
       ? []
       : [
@@ -104,6 +110,26 @@ function buildMockDays(): DomainDay[] {
                   },
                 ],
           },
+          ...(hasSecondWalk
+            ? [
+                {
+                  durationMinutes: Number(secondMinutes.toFixed(2)),
+                  steps: Math.round(secondMinutes * 104),
+                  stepsBefore: Math.round(steps * 0.72),
+                  startTime: "16:20",
+                  physioTiming: "after" as const,
+                  hoursSincePhysio: 1.5,
+                  painAfter: roundPain(basePain + 1),
+                  painDurationMinutes: 35,
+                  painPoints: [
+                    {
+                      minuteMark: Number(secondOnset.toFixed(2)),
+                      pain: roundPain(1.5 + flareBump * 0.5),
+                    },
+                  ],
+                },
+              ]
+            : []),
         ];
 
     days.push({

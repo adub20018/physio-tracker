@@ -801,7 +801,7 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
     bounds: CHART_BOUNDS,
     mobileDefaultSize: { w: 2, h: 18 },
     mobileBounds: MOBILE_CHART_BOUNDS,
-    hint: 'Shows how many minutes each walk lasted before pain started, with pain-free walks marked as "at least this long".\n\nUse it to answer: "Am I able to walk for longer before it hurts?"',
+    hint: 'Shows each walk as a bar: how long it lasted, where pain started, and how bad it got.\n\nUse it to answer: "Am I able to walk for longer before it hurts?"',
     definitionId: DEFINITION_IDS.walkingTolerance,
     render: (bundle, ctx) => (
       <RangedChart
@@ -810,6 +810,7 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
         renderChart={(data) => (
           <WalkToleranceChart
             points={data}
+            flareThreshold={ctx.flareThreshold}
             fillHeight={ctx.fillHeight}
             compact={ctx.compact}
             hideLegend={ctx.hideLegend}

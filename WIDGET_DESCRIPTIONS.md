@@ -93,7 +93,7 @@ Use it to answer: "Am I steadily progressing my rehabilitation program?"
 
 #### Walking tolerance
 
-Shows how many minutes each walk lasted before pain started, with pain-free walks marked as "at least this long".
+Shows each walk as a bar: how long it lasted, where pain started, and how bad it got.
 
 Use it to answer: "Am I able to walk for longer before it hurts?"
 
@@ -412,7 +412,7 @@ How long a walk lasted before pain started.
 - **Built from:** Taken from each timed walk: the earliest pain reading above 0, measured in minutes from when that walk began.
 - **Formula:** `earliest pain reading above 0 — or the whole walk's duration when none was recorded`
 - **Why it helps:** A step count can't tell a thousand steps in ten trips to the kitchen from one continuous walk, and for a tendon those are different loads entirely. Time before onset measures the thing that actually changes as the tendon tolerates more.
-- A walk that finished without pain is recorded as 'at least' its duration — the limit was never reached, so it is shown as a hollow point rather than plotted level with a walk that hurt at the same minute.
+- A walk that finished without pain is recorded as 'at least' its duration — the limit was never reached, so its bar is solid green rather than drawn level with a walk that hurt at the same minute.
 - A reading of 0 means 'checked and it didn't hurt', so it doesn't count as onset.
 - Measured per walk, not per day: two walks on one day can differ sharply, and averaging them hides exactly the variation worth looking at.
 

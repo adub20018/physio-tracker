@@ -1,16 +1,18 @@
-// Walking tolerance — minutes before pain started, one dot per walk.
+// Walking tolerance — one bar per walk, read as an interval rather than a point.
 //
-// The two series exist because they mean different things. A filled dot is a
-// limit that was found: pain began at that minute. A hollow dot is a walk that
-// finished without pain, so the real limit is *at least* that far out and was
-// never reached. Drawing them identically would read a good day as a bad one.
+// Bar height is the walk's full length. It splits where pain started, so the
+// lower segment is the pain-free stretch and the upper one is how long the walk
+// carried on afterwards, coloured by the worst pain reached. A walk that never
+// hurt is a single solid bar: the limit was not found, rather than found at the
+// end. A single dot per walk could show only one of those three things.
 "use client";
 
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
-  Scatter,
-  ScatterChart,
   Tooltip,
   XAxis,
   YAxis,
@@ -18,22 +20,35 @@ import {
 import {
   CHART_CHROME,
   CHART_Y_AXIS,
-  SERIES,
   TOOLTIP_STYLE,
   shortDate,
 } from "./chart-theme";
 import type { WalkTolerancePoint } from "@/domain/walks";
+import { painSeverity, type PainSeverity } from "@/domain/constants";
 import { formatDurationMinutes } from "@/lib/duration";
 import { EmptyState } from "@/components/ui/shared/empty-state";
 import { roundUpTo, stepTicks } from "./axis-scale";
 import { useChartTooltipSuppression } from "./use-chart-tooltip-suppression";
 import styles from "./charts.module.css";
 
-// Recharts plots numbers; dates become day offsets so two walks on one date
-// sit at the same x without the axis collapsing them into one slot.
-type PlottedWalk = {
+// Peak pain reuses the app-wide severity palette, so a red-topped bar here
+// means the same thing as a red cell on the calendar.
+const SEVERITY_COLOR: Record<PainSeverity, string> = {
+  none: "var(--pain-none)",
+  mild: "var(--pain-mild)",
+  elevated: "var(--pain-elevated)",
+  flare: "var(--pain-flare)",
+};
+
+const PAIN_FREE_COLOR = "var(--pain-none)";
+
+type WalkBar = {
+  // Sequential slot, so two walks on one day each get their own bar.
   x: number;
-  y: number;
+  painFreeMinutes: number;
+  // 0 for a walk that never hurt, which draws no upper segment at all.
+  painfulMinutes: number;
+  severity: PainSeverity;
   point: WalkTolerancePoint;
 };
 
@@ -42,24 +57,32 @@ function WalkTooltipContent({
   payload,
 }: {
   active?: boolean;
-  payload?: { payload?: PlottedWalk }[];
+  payload?: { payload?: WalkBar }[];
 }) {
-  const plotted = active ? payload?.[0]?.payload : undefined;
-  if (!plotted) return null;
-  const { point } = plotted;
+  const bar = active ? payload?.[0]?.payload : undefined;
+  if (!bar) return null;
+  const { point } = bar;
   return (
     <div style={TOOLTIP_STYLE}>
-      <div style={{ color: "var(--muted)", marginBottom: 4 }}>{point.date}</div>
-      <div>
-        {point.tolerance.atLeast ? "No pain in " : "Pain at "}
-        {formatDurationMinutes(point.tolerance.minutes)}
+      <div style={{ color: "var(--muted)", marginBottom: 4 }}>
+        {point.date}
+        {point.startTime && ` · ${point.startTime}`}
       </div>
-      <div style={{ color: "var(--muted)" }}>
-        Walked {formatDurationMinutes(point.durationMinutes)}
-        {point.steps != null && ` · ${point.steps.toLocaleString()} steps`}
+      <div>Walked {formatDurationMinutes(point.durationMinutes)}</div>
+      <div>
+        {point.tolerance.atLeast
+          ? "No pain the whole way"
+          : `Pain from ${formatDurationMinutes(point.tolerance.minutes)}`}
       </div>
       {point.peakPain != null && (
-        <div style={{ color: "var(--muted)" }}>Peak {point.peakPain}/10</div>
+        <div style={{ color: SEVERITY_COLOR[bar.severity] }}>
+          Peak {point.peakPain}/10
+        </div>
+      )}
+      {point.steps != null && (
+        <div style={{ color: "var(--muted)" }}>
+          {point.steps.toLocaleString()} steps
+        </div>
       )}
     </div>
   );
@@ -67,11 +90,14 @@ function WalkTooltipContent({
 
 export function WalkToleranceChart({
   points,
+  flareThreshold,
   fillHeight = false,
   compact = false,
   hideLegend = false,
 }: {
   points: WalkTolerancePoint[];
+  // Account → Preferences; decides where a peak counts as a flare.
+  flareThreshold: number;
   fillHeight?: boolean;
   compact?: boolean;
   hideLegend?: boolean;
@@ -88,27 +114,22 @@ export function WalkToleranceChart({
     );
   }
 
-  // One x unit per calendar day from the first walk, so gaps between walking
-  // days show as gaps rather than being evenly spaced.
-  const dates = [...new Set(points.map((p) => p.date))].sort();
-  const firstDate = dates[0];
-  const dayOffset = (date: string) =>
-    Math.round(
-      (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${firstDate}T00:00:00Z`)) /
-        86_400_000,
-    );
-
-  const plotted: PlottedWalk[] = points.map((point) => ({
-    x: dayOffset(point.date),
-    y: point.tolerance.minutes,
+  const bars: WalkBar[] = points.map((point, x) => ({
+    x,
+    painFreeMinutes: point.tolerance.minutes,
+    painfulMinutes: point.tolerance.atLeast
+      ? 0
+      : Math.max(0, point.durationMinutes - point.tolerance.minutes),
+    severity:
+      point.peakPain == null
+        ? "none"
+        : painSeverity(point.peakPain, flareThreshold),
     point,
   }));
-  const reachedPain = plotted.filter((p) => !p.point.tolerance.atLeast);
-  const painFree = plotted.filter((p) => p.point.tolerance.atLeast);
 
-  const maxMinutes = Math.max(...plotted.map((p) => p.y));
-  const yMax = roundUpTo(Math.max(maxMinutes * 1.15, 5), 5);
-  const lastOffset = dayOffset(dates[dates.length - 1]);
+  const maxMinutes = Math.max(...points.map((p) => p.durationMinutes));
+  const yMax = roundUpTo(Math.max(maxMinutes * 1.1, 5), 5);
+  const tickStep = yMax <= 20 ? 5 : 10;
 
   return (
     <div className={fillHeight ? styles.fill : undefined}>
@@ -117,20 +138,24 @@ export function WalkToleranceChart({
           <span className={styles.legendItem}>
             <span
               className={styles.legendSwatch}
-              style={{ background: SERIES.pain, borderRadius: "50%" }}
+              style={{ background: PAIN_FREE_COLOR }}
             />
-            Pain started
+            Before pain
           </span>
           <span className={styles.legendItem}>
             <span
               className={styles.legendSwatch}
-              style={{
-                background: "transparent",
-                border: `2px solid ${SERIES.rollingAvg}`,
-                borderRadius: "50%",
-              }}
+              style={{ background: SEVERITY_COLOR.mild }}
             />
-            No pain (at least this long)
+            <span
+              className={styles.legendSwatch}
+              style={{ background: SEVERITY_COLOR.elevated }}
+            />
+            <span
+              className={styles.legendSwatch}
+              style={{ background: SEVERITY_COLOR.flare }}
+            />
+            After pain started (colour = peak)
           </span>
         </div>
       )}
@@ -140,28 +165,23 @@ export function WalkToleranceChart({
         height={fillHeight ? "100%" : 260}
         className={fillHeight ? styles.fillChart : undefined}
       >
-        <ScatterChart
-          margin={{ top: 8, right: 12, bottom: 4, left: -18 }}
+        <BarChart
+          data={bars}
           onClick={onChartClick}
           onTouchStart={onChartClick}
           onMouseDown={onChartClick}
           accessibilityLayer={false}
+          margin={{ top: 6, right: 12, bottom: 0, left: -18 }}
         >
           <CartesianGrid stroke={CHART_CHROME.grid} vertical={false} />
           <XAxis
             dataKey="x"
-            type="number"
-            domain={[0, Math.max(lastOffset, 1)]}
-            // Offsets back to dates; the axis is numeric only so two walks on
-            // one day can share a position.
+            // Category, not number: a numeric axis gives a BarChart no band to
+            // draw into and the bars silently don't render. Each walk is its
+            // own slot, so two on a day stay separate; the tick still shows the
+            // date they belong to.
             tickFormatter={(value: number) =>
-              shortDate(
-                new Date(
-                  Date.parse(`${firstDate}T00:00:00Z`) + value * 86_400_000,
-                )
-                  .toISOString()
-                  .slice(0, 10),
-              )
+              bars[value] ? shortDate(bars[value].point.date) : ""
             }
             tick={CHART_CHROME.tick}
             axisLine={{ stroke: CHART_CHROME.axisLine }}
@@ -170,39 +190,40 @@ export function WalkToleranceChart({
           />
           <YAxis
             {...CHART_Y_AXIS}
-            dataKey="y"
-            type="number"
             domain={[0, yMax]}
-            ticks={stepTicks(yMax, yMax <= 20 ? 5 : 10)}
+            ticks={stepTicks(yMax, tickStep)}
             interval={compact ? "preserveStart" : 0}
             tickFormatter={(value: number) => `${value}m`}
           />
           <Tooltip
             content={<WalkTooltipContent />}
-            cursor={{ stroke: CHART_CHROME.axisLine, strokeDasharray: "3 3" }}
+            cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
             active={tooltipSuppressed ? false : undefined}
           />
-          {/* Hollow first so a filled dot wins any overlap. */}
-          <Scatter
-            data={painFree}
-            fill="transparent"
-            stroke={SERIES.rollingAvg}
-            strokeWidth={2}
+          <Bar
+            dataKey="painFreeMinutes"
+            stackId="walk"
+            fill={PAIN_FREE_COLOR}
+            fillOpacity={0.75}
             isAnimationActive={!compact}
-            animationDuration={300}
             animationBegin={0}
+            animationDuration={300}
             animationEasing="linear"
           />
-          <Scatter
-            data={reachedPain}
-            fill={SERIES.pain}
-            fillOpacity={0.85}
+          <Bar
+            dataKey="painfulMinutes"
+            stackId="walk"
             isAnimationActive={!compact}
-            animationDuration={300}
             animationBegin={0}
+            animationDuration={300}
             animationEasing="linear"
-          />
-        </ScatterChart>
+          >
+            {/* Per-bar colour: the stretch after onset carries the peak. */}
+            {bars.map((bar) => (
+              <Cell key={bar.x} fill={SEVERITY_COLOR[bar.severity]} fillOpacity={0.85} />
+            ))}
+          </Bar>
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

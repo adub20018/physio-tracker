@@ -343,7 +343,7 @@ export const DEFINITION_GROUPS: DefinitionGroup[] = [
         meaning:
           "A step count can't tell a thousand steps in ten trips to the kitchen from one continuous walk, and for a tendon those are different loads entirely. Time before onset measures the thing that actually changes as the tendon tolerates more.",
         notes: [
-          "A walk that finished without pain is recorded as 'at least' its duration — the limit was never reached, so it is shown as a hollow point rather than plotted level with a walk that hurt at the same minute.",
+          "A walk that finished without pain is recorded as 'at least' its duration — the limit was never reached, so its bar is drawn with no painful segment rather than level with a walk that hurt at the same minute.",
           "A reading of 0 means 'checked and it didn't hurt', so it doesn't count as onset.",
           "Measured per walk, not per day: two walks on one day can differ sharply, and averaging them hides exactly the variation worth looking at.",
         ],

@@ -4,10 +4,12 @@ import Link from "next/link";
 import { getCurrentUser } from "@/auth/get-current-user";
 import { dailyLogRepository } from "@/repositories";
 import { resolveDateParam } from "@/lib/dates";
+import { formatDurationMinutes } from "@/lib/duration";
 import {
   painProgress,
   activityProgress,
   physioProgress,
+  walksProgress,
   notesProgress,
 } from "@/lib/log-summaries";
 
@@ -17,6 +19,7 @@ import { ClampedText } from "@/components/ui/log/clamped-text";
 import { BoneFracture } from "lucide-react";
 import { Dumbbell } from "lucide-react";
 import { StickyNote } from "lucide-react";
+import { Timer } from "lucide-react";
 import {
   Sunrise,
   Sun,
@@ -97,6 +100,7 @@ export default async function LogOverviewPage({
       ),
       progress: activityProgress(existing),
     },
+
     {
       href: `/log/physio?date=${date}`,
       title: "Physio exercises",
@@ -172,6 +176,46 @@ export default async function LogOverviewPage({
         </div>
       ),
       progress: physioProgress(existing),
+    },
+    {
+      href: `/log/walks?date=${date}`,
+      title: "Timed walks",
+      icons: [<Timer key="walks" size={16} />],
+      badgeStyle: {
+        background: `color-mix(in srgb, ${SERIES.steps} 14%, transparent)`,
+        color: SERIES.steps,
+      },
+      fillBody: false,
+      summary: (
+        <div className={`${styles.summaryContainer} ${styles.walkSummary}`}>
+          {existing?.walks.length ? (
+            existing.walks.map((walk) => {
+              const firstPain = walk.painPoints[0];
+              return (
+                <div key={walk.id} className={styles.walkContainer}>
+                  <span className={styles.summaryText}>
+                    <Timer size={14} />
+                    {formatDurationMinutes(walk.durationMinutes)}
+                  </span>
+                  <div className={styles.walkStats}>
+                    <span className={styles.summaryText}>
+                      <BoneFracture size={14} />
+                      {firstPain
+                        ? `${firstPain.pain}/10 at ${formatDurationMinutes(firstPain.minuteMark)}`
+                        : "-"}
+                    </span>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <span className={styles.summaryText}>
+              <Timer size={14} /> —
+            </span>
+          )}
+        </div>
+      ),
+      progress: walksProgress(existing),
     },
     {
       href: `/log/notes?date=${date}`,

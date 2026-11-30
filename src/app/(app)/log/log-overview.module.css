@@ -190,6 +190,26 @@
 }
 #exerciseTitle {
 }
+/* One row per walk, stacked — .summaryContainer is a flex row, which squashes
+   two walks side by side. Same shape as #exerciseSummary above. */
+.walkSummary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.walkContainer {
+  display: flex;
+  flex-direction: column;
+}
+
+.walkStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.1rem;
+}
+
 .exerciseStats {
   display: flex;
   gap: 1rem;

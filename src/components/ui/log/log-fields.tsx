@@ -52,6 +52,78 @@ export const BLANK_EXERCISE: ExerciseDraft = {
   notes: "",
 };
 
+// Durations are held as the raw text the user typed so a half-finished "6:" is
+// not destroyed mid-keystroke; parsed to decimal minutes on submit.
+export type WalkPainPointDraft = {
+  minuteText: string;
+  pain: number | null;
+};
+
+// One walk row in the Walks form. Numeric fields are number|null so
+// InputNumber's empty state round-trips.
+export type WalkDraft = {
+  startTime: string;
+  durationText: string;
+  steps: number | null;
+  stepsBefore: number | null;
+  physioTiming: "before" | "after" | "";
+  hoursSincePhysio: number | null;
+  painAfter: number | null;
+  painDurationMinutes: number | null;
+  // Whether the "after the walk" fields are open. UI state, but it lives on the
+  // draft so adding or removing a walk cannot mismatch it with the row.
+  showPainAfter: boolean;
+  notes: string;
+  painPoints: WalkPainPointDraft[];
+};
+
+export const BLANK_WALK: WalkDraft = {
+  startTime: "",
+  durationText: "",
+  steps: null,
+  stepsBefore: null,
+  physioTiming: "",
+  hoursSincePhysio: null,
+  painAfter: null,
+  painDurationMinutes: null,
+  showPainAfter: false,
+  notes: "",
+  painPoints: [],
+};
+
+export const BLANK_WALK_PAIN_POINT: WalkPainPointDraft = {
+  minuteText: "",
+  pain: null,
+};
+
+// Text input for a duration. inputMode is "text" rather than "numeric" so the
+// colon is reachable on a phone keyboard; decimals work on the same keyboard.
+export function DurationField({
+  id,
+  value,
+  onChange,
+  placeholder,
+  invalid,
+}: {
+  id?: string;
+  value: string;
+  onChange: (text: string) => void;
+  placeholder?: string;
+  invalid?: boolean;
+}) {
+  return (
+    <InputText
+      id={id}
+      value={value}
+      placeholder={placeholder}
+      inputMode="text"
+      invalid={invalid}
+      className={styles.input}
+      onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
+    />
+  );
+}
+
 // ISO YYYY-MM-DD ↔ local Date, without timezone drift.
 export function isoToDate(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);

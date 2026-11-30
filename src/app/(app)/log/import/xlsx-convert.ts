@@ -97,6 +97,8 @@ export function convertRow(row: SheetRow, warnings: string[]): DailyLogInput | n
 
   return {
     date,
+    // The spreadsheet format predates timed walks.
+    walks: [],
     steps: parseSteps(row.Steps),
     painMorning,
     painDaytime,

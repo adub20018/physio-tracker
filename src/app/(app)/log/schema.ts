@@ -40,6 +40,51 @@ export const exerciseSchema = z
     { message: "Intensity min must be ≤ max", path: ["intensityMin"] }
   );
 
+// One pain reading taken during a walk: "4/10 at 7 minutes in".
+const walkPainPointSchema = z.object({
+  minuteMark: z.number().min(0).max(600),
+  pain: z
+    .number()
+    .min(PAIN_SCALE_MIN)
+    .max(PAIN_SCALE_MAX)
+    .multipleOf(PAIN_SCALE_STEP),
+});
+
+export const walkSchema = z
+  .object({
+    // 24-hour "HH:MM"; optional, since the elapsed minutes matter more.
+    startTime: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a 24-hour time like 07:30")
+      .nullable(),
+    durationMinutes: z.number().min(0.5).max(600),
+    steps: z.number().int().min(0).max(200000).nullable(),
+    stepsBefore: z.number().int().min(0).max(200000).nullable(),
+    physioTiming: z.enum(["before", "after"]).nullable(),
+    hoursSincePhysio: z.number().min(0).max(24).nullable(),
+    painAfter: painValue,
+    // Minutes; a flare that outlasts the day is capped at 24h.
+    painDurationMinutes: z.number().min(0).max(1440).nullable(),
+    notes: optionalText,
+    painPoints: z.array(walkPainPointSchema).max(20),
+  })
+  .refine((w) => w.painPoints.every((p) => p.minuteMark <= w.durationMinutes), {
+    message: "A pain reading can't be after the walk ended",
+    path: ["painPoints"],
+  })
+  // "Hours since" only means anything once physio has happened.
+  .refine((w) => w.hoursSincePhysio == null || w.physioTiming === "after", {
+    message: "Only set hours since physio for a walk after physio",
+    path: ["hoursSincePhysio"],
+  });
+
+export const walksSectionSchema = z.object({
+  date: isoDate,
+  walks: z.array(walkSchema).max(20),
+});
+export type WalkValues = z.infer<typeof walkSchema>;
+export type WalksSectionValues = z.infer<typeof walksSectionSchema>;
+
 export const painSectionSchema = z.object({
   date: isoDate,
   painMorning: painValue,

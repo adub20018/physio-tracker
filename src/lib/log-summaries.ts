@@ -34,6 +34,12 @@ export function physioProgress(
   return { filled: log && log.exercises.length > 0 ? 1 : 0, total: 1 };
 }
 
+export function walksProgress(
+  log: DailyLogWithExercises | null,
+): SectionProgress {
+  return { filled: log && log.walks.length > 0 ? 1 : 0, total: 1 };
+}
+
 export function notesProgress(
   log: DailyLogWithExercises | null,
 ): SectionProgress {

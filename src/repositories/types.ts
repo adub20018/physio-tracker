@@ -1,13 +1,35 @@
 // Repository interfaces — the contract between the app and its storage; UI/pages/actions
 // depend only on these, never on Drizzle directly. Every method scopes its queries by userId.
-import type { DailyLog, ExerciseEntry, NewDailyLog, NewExerciseEntry } from "@/db/schema";
+import type {
+  DailyLog,
+  ExerciseEntry,
+  NewDailyLog,
+  NewExerciseEntry,
+  NewWalk,
+  NewWalkPainPoint,
+  Walk,
+  WalkPainPoint,
+} from "@/db/schema";
 import type { TimeRange } from "@/lib/time-range";
 
-export type DailyLogWithExercises = DailyLog & { exercises: ExerciseEntry[] };
+// A walk plus the pain readings taken during it, oldest minute first.
+export type WalkWithPainPoints = Walk & { painPoints: WalkPainPoint[] };
 
-// Log fields + full exercise list; updates replace the list wholesale.
+// Name kept for the exercise half's many call sites; walks ride along since
+// they belong to the same day and are saved through the same upsert.
+export type DailyLogWithExercises = DailyLog & {
+  exercises: ExerciseEntry[];
+  walks: WalkWithPainPoints[];
+};
+
+export type WalkInput = Omit<NewWalk, "id" | "dailyLogId"> & {
+  painPoints: Omit<NewWalkPainPoint, "id" | "walkId">[];
+};
+
+// Log fields + full exercise and walk lists; updates replace both wholesale.
 export type DailyLogInput = Omit<NewDailyLog, "id" | "userId" | "createdAt"> & {
   exercises: Omit<NewExerciseEntry, "id" | "dailyLogId">[];
+  walks: WalkInput[];
 };
 
 export interface DailyLogRepository {

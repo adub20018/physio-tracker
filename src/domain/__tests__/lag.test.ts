@@ -23,6 +23,7 @@ function day(
     painNight,
     sleepHours: null,
     exercises: [],
+    walks: [],
   };
 }
 

@@ -9,8 +9,8 @@ Reference doc, kept for planning what to build next. It is not loaded by the app
 so it can go stale — regenerate it from those two files rather than editing here
 and expecting the app to follow.
 
-- **27 widgets**: 6 stat tiles, 11 dashboard charts, 10 insights charts
-- **24 variables**: 9 logged, 15 derived
+- **29 widgets**: 7 stat tiles, 12 dashboard charts, 10 insights charts
+- **25 variables**: 9 logged, 16 derived
 
 ---
 
@@ -57,6 +57,12 @@ Shows your last 7 days of steps as a multiple of the 28-day baseline you've buil
 
 Use it to answer: "Am I increasing my steps gradually?"
 
+#### Best walk (7D)
+
+Shows the longest you walked before pain started in the last 7 days; a + means that walk finished without any pain.
+
+Use it to answer: "Am I able to walk for longer before it hurts?"
+
 ### Dashboard charts
 
 Time series over the dashboard's selected range.
@@ -84,6 +90,12 @@ Use it to answer: "Does getting more or less sleep seem to affect my pain?"
 Shows how your rehabilitation program has progressed by tracking exercise intensity, hold volume, and overall physio load.
 
 Use it to answer: "Am I steadily progressing my rehabilitation program?"
+
+#### Walking tolerance
+
+Shows how many minutes each walk lasted before pain started, with pain-free walks marked as "at least this long".
+
+Use it to answer: "Am I able to walk for longer before it hurts?"
 
 #### Workload ratio (ACWR)
 
@@ -393,6 +405,17 @@ The same ratio, with recent days counting for more than old ones.
 - Needs the same warm-up before it appears, but counts logged days in total rather than within a window: an exponential average never forgets a day, so intermittent logging still builds a baseline.
 - An unlogged day carries both averages forward untouched rather than decaying them — same reasoning as everywhere else here.
 
+#### Walking tolerance · derived
+
+How long a walk lasted before pain started.
+
+- **Built from:** Taken from each timed walk: the earliest pain reading above 0, measured in minutes from when that walk began.
+- **Formula:** `earliest pain reading above 0 — or the whole walk's duration when none was recorded`
+- **Why it helps:** A step count can't tell a thousand steps in ten trips to the kitchen from one continuous walk, and for a tendon those are different loads entirely. Time before onset measures the thing that actually changes as the tendon tolerates more.
+- A walk that finished without pain is recorded as 'at least' its duration — the limit was never reached, so it is shown as a hollow point rather than plotted level with a walk that hurt at the same minute.
+- A reading of 0 means 'checked and it didn't hurt', so it doesn't count as onset.
+- Measured per walk, not per day: two walks on one day can differ sharply, and averaging them hides exactly the variation worth looking at.
+
 #### Workload zones · derived
 
 The bands the workload ratio is read against.
@@ -471,6 +494,8 @@ widget ideas are most likely to be worth something.
 | Next-day pairing | Load vs next-day pain, all six scatters |
 | Correlation (r) | all six scatters (as a caption) |
 | Weekly averages | Weekly report card |
+| Timed walks | Walking tolerance, Best walk (7D) |
+| Walking tolerance | Walking tolerance, Best walk (7D) |
 
 Gaps worth noting:
 
@@ -485,3 +510,7 @@ Gaps worth noting:
   everywhere. No widget shows one named exercise's own progression.
 - **Sleep** never enters the workload model, though it's a recognised recovery
   input.
+- **Walk context is logged but unplotted.** Steps before a walk, time of day and
+  hours since physio are all recorded on each walk and nothing charts them yet —
+  the obvious next step is scatters of tolerance against each.
+- **Pain after a walk and how long it lasted** are recorded but not yet charted.

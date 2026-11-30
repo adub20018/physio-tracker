@@ -8,9 +8,11 @@ import { Footprints } from "lucide-react";
 import { BedDouble } from "lucide-react";
 import { WeightTilde } from "lucide-react";
 import { Gauge } from "lucide-react";
+import { Timer } from "lucide-react";
 import { filterWindow } from "@/domain/aggregate";
 import { pearson, correlationStrength } from "@/domain/correlation";
 import { workloadZone } from "@/domain/workload";
+import { formatDurationMinutes } from "@/lib/duration";
 import { DEFINITION_IDS, definitionHref } from "@/lib/definitions";
 import type { PairedPoint } from "@/domain/correlation";
 import type { WidgetDataBundle } from "@/lib/widget-data";
@@ -24,6 +26,7 @@ import { ProgressionChart } from "@/components/charts/progression-chart";
 import { CalendarHeatmap } from "@/components/charts/calendar-heatmap";
 import { WorkloadRatioChart } from "@/components/charts/workload-ratio-chart";
 import { LoadZoneChart } from "@/components/charts/load-zone-chart";
+import { WalkToleranceChart } from "@/components/charts/walk-tolerance-chart";
 import { LagScatter } from "@/components/charts/scatter/lag-scatter";
 import { MultiScatter } from "@/components/charts/scatter/multi-scatter";
 import { PainCandleChart } from "@/components/charts/pain-candle-chart";
@@ -635,6 +638,54 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
     ),
   },
 
+  {
+    type: "stat-walk-tolerance",
+    label: "Best walk (7D)",
+    category: "Stat tiles",
+    defaultSize: { w: 3, h: 7 },
+    bounds: STAT_TILE_BOUNDS,
+    mobileDefaultSize: { w: 1, h: 9 },
+    mobileBounds: MOBILE_STAT_TILE_BOUNDS,
+    bare: true,
+    render: (bundle, ctx) => {
+      const best = bundle.walkToleranceCurrent;
+      const previous = bundle.walkTolerancePrevious;
+      const delta = fmtDelta(
+        best?.minutes ?? null,
+        previous?.minutes ?? null,
+        1,
+      );
+      return (
+        <StatTile
+          label="Best walk (7D)"
+          // "20:00+" marks a walk that stayed pain-free: the limit was never
+          // reached, so the real tolerance is at least this.
+          value={
+            best
+              ? formatDurationMinutes(best.minutes) + (best.atLeast ? "+" : "")
+              : "—"
+          }
+          delta={delta?.text}
+          deltaDirection={delta?.direction}
+          deltaIsGood={
+            best != null && previous != null
+              ? best.minutes >= previous.minutes
+              : null
+          }
+          deltaLabel="vs previous week"
+          hintHref={definitionHref(DEFINITION_IDS.walkingTolerance)}
+          hint={
+            "Shows the longest you walked before pain started in the last 7 days; a + means that walk finished without any pain.\n\nUse it to answer: \"Am I able to walk for longer before it hurts?\""
+          }
+          icon={<Timer size={16} />}
+          accentColor={SERIES.steps}
+          actions={ctx.editControls}
+          animate={!ctx.compact}
+        />
+      );
+    },
+  },
+
   // ── Dashboard charts ─────────────────────────────────────────────────
   {
     type: "chart-pain-timeline",
@@ -734,6 +785,31 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
           <ProgressionChart
             data={data}
             autoScaleYAxis={ctx.autoScaleYAxis}
+            fillHeight={ctx.fillHeight}
+            compact={ctx.compact}
+            hideLegend={ctx.hideLegend}
+          />
+        )}
+      />
+    ),
+  },
+  {
+    type: "chart-walk-tolerance",
+    label: "Walking tolerance",
+    category: "Dashboard charts",
+    defaultSize: { w: 12, h: 18 },
+    bounds: CHART_BOUNDS,
+    mobileDefaultSize: { w: 2, h: 18 },
+    mobileBounds: MOBILE_CHART_BOUNDS,
+    hint: 'Shows how many minutes each walk lasted before pain started, with pain-free walks marked as "at least this long".\n\nUse it to answer: "Am I able to walk for longer before it hurts?"',
+    definitionId: DEFINITION_IDS.walkingTolerance,
+    render: (bundle, ctx) => (
+      <RangedChart
+        ctx={ctx}
+        fullData={bundle.fullWalkTolerance}
+        renderChart={(data) => (
+          <WalkToleranceChart
+            points={data}
             fillHeight={ctx.fillHeight}
             compact={ctx.compact}
             hideLegend={ctx.hideLegend}

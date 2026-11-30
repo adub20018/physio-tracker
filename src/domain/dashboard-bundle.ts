@@ -5,6 +5,7 @@ import type { DomainDay } from "./types";
 import {
   dailyPainAverage,
   dailyPainPeak,
+  filterWindow,
   lastNDaysSeries,
   windowComparison,
   type DatedValue,
@@ -26,6 +27,13 @@ import {
   latestRatio,
   acwrWorkloadSeries,
 } from "./workload";
+import {
+  bestTolerance,
+  walkToleranceSeries,
+  walksIn,
+  type WalkTolerance,
+  type WalkTolerancePoint,
+} from "./walks";
 
 // Stat tiles always use a fixed 7-day window, independent of any chart widget's range —
 // averaging a "how am I doing right now" tile over months would smear in stale, low numbers.
@@ -114,6 +122,11 @@ export type ChartDataBundle = {
   fullSleepTimelineData: SleepPainPoint[];
   fullProgression: ProgressionPoint[];
   heatmap: HeatmapDay[];
+  // One point per walk, oldest first — walking tolerance over time.
+  fullWalkTolerance: WalkTolerancePoint[];
+  // Best tolerance in the stat window and the one before it, for the tile.
+  walkToleranceCurrent: WalkTolerance | null;
+  walkTolerancePrevious: WalkTolerance | null;
   fullWorkload: WorkloadPoint[];
   // Same ratios with exponentially decaying means — see ewmaWorkloadSeries.
   fullWorkloadEwma: WorkloadPoint[];
@@ -169,6 +182,18 @@ export function buildChartDataBundle(
         ? previous.physioLoad / previous.loggedDays
         : null,
   };
+
+  // Walks are events within a day, so the stat windows are re-filtered here
+  // rather than read off windowComparison's per-day aggregates.
+  const fullWalkTolerance = walkToleranceSeries(days);
+  const walkDaysCurrent = filterWindow(days, statWindowEnd, STAT_WINDOW_DAYS);
+  const walkDaysPrevious = filterWindow(
+    days,
+    statWindowEnd,
+    STAT_WINDOW_DAYS * 2,
+  ).filter((day) => !walkDaysCurrent.includes(day));
+  const walkToleranceCurrent = bestTolerance(walksIn(walkDaysCurrent));
+  const walkTolerancePrevious = bestTolerance(walksIn(walkDaysPrevious));
 
   const painSparkline: SparklinePoint[] = lastNDaysSeries(
     days,
@@ -412,6 +437,9 @@ export function buildChartDataBundle(
     fullSleepTimelineData,
     fullProgression,
     heatmap,
+    fullWalkTolerance,
+    walkToleranceCurrent,
+    walkTolerancePrevious,
     fullWorkload,
     fullWorkloadEwma,
     fullPhysioLoadZones,

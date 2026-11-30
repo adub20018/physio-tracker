@@ -187,17 +187,31 @@ export default async function LogOverviewPage({
       },
       fillBody: false,
       summary: (
-        <div className={styles.summaryContainer}>
+        <div className={`${styles.summaryContainer} ${styles.walkSummary}`}>
           {existing?.walks.length ? (
-            existing.walks.map((walk, i) => {
+            existing.walks.map((walk) => {
               const firstPain = walk.painPoints[0];
               return (
-                <span key={i} className={styles.summaryText}>
-                  <Timer size={14} /> {formatDurationMinutes(walk.durationMinutes)}
-                  {firstPain
-                    ? ` · pain ${firstPain.pain} at ${formatDurationMinutes(firstPain.minuteMark)}`
-                    : " · no pain"}
-                </span>
+                <div key={walk.id} className={styles.walkContainer}>
+                  <span className={styles.summaryText}>
+                    <Timer size={14} />
+                    {formatDurationMinutes(walk.durationMinutes)}
+                  </span>
+                  <div className={styles.walkStats}>
+                    {walk.steps != null && (
+                      <span className={styles.summaryText}>
+                        <Footprints size={14} />
+                        {walk.steps.toLocaleString()}
+                      </span>
+                    )}
+                    <span className={styles.summaryText}>
+                      <BoneFracture size={14} />
+                      {firstPain
+                        ? `${firstPain.pain} at ${formatDurationMinutes(firstPain.minuteMark)}`
+                        : "none"}
+                    </span>
+                  </div>
+                </div>
               );
             })
           ) : (

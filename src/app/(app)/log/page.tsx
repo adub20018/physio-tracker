@@ -198,17 +198,11 @@ export default async function LogOverviewPage({
                     {formatDurationMinutes(walk.durationMinutes)}
                   </span>
                   <div className={styles.walkStats}>
-                    {walk.steps != null && (
-                      <span className={styles.summaryText}>
-                        <Footprints size={14} />
-                        {walk.steps.toLocaleString()}
-                      </span>
-                    )}
                     <span className={styles.summaryText}>
                       <BoneFracture size={14} />
                       {firstPain
-                        ? `${firstPain.pain} at ${formatDurationMinutes(firstPain.minuteMark)}`
-                        : "none"}
+                        ? `${firstPain.pain}/10 at ${formatDurationMinutes(firstPain.minuteMark)}`
+                        : "-"}
                     </span>
                   </div>
                 </div>

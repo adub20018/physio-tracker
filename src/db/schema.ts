@@ -138,6 +138,9 @@ export const walks = pgTable("walks", {
   physioTiming: text("physio_timing", { enum: ["before", "after"] }),
   // Only meaningful alongside physioTiming "after".
   hoursSincePhysio: real("hours_since_physio"),
+  // How the walk left you: pain once it finished, and how long that lasted.
+  painAfter: real("pain_after"),
+  painDurationMinutes: real("pain_duration_minutes"),
   notes: text("notes"),
 });
 

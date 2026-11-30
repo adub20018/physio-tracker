@@ -60,6 +60,10 @@ export function summarizeWalks(log: Pick<DailyLogWithExercises, "walks">): strin
             : "post-physio",
         );
       }
+      if (walk.painAfter != null) parts.push(`${walk.painAfter} after`);
+      if (walk.painDurationMinutes != null) {
+        parts.push(`pain lasted ${walk.painDurationMinutes}min`);
+      }
       parts.push(
         walk.painPoints.length > 0
           ? walk.painPoints.map((p) => `${p.pain}@${p.minuteMark}min`).join(" ")

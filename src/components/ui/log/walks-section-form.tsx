@@ -15,10 +15,12 @@ import { Message } from "@primereact/ui/message";
 import { Trash2 } from "lucide-react";
 import {
   NumberField,
+  DurationField,
   BLANK_WALK,
   BLANK_WALK_PAIN_POINT,
   type WalkDraft,
 } from "./log-fields";
+import { parseDurationMinutes } from "@/lib/duration";
 import { saveWalksSection } from "@/app/(app)/log/actions";
 import type { SaveResult } from "@/app/(app)/log/actions";
 import type { WalksSectionValues } from "@/app/(app)/log/schema";
@@ -38,7 +40,7 @@ export type WalksSectionInit = {
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 type WalkFieldErrors = {
-  durationMinutes?: string;
+  durationText?: string;
   startTime?: string;
   hoursSincePhysio?: string;
   painPoints?: string;
@@ -47,8 +49,11 @@ type WalkFieldErrors = {
 function validateWalks(walks: WalkDraft[]): WalkFieldErrors[] {
   return walks.map((walk) => {
     const errors: WalkFieldErrors = {};
-    if (walk.durationMinutes == null) {
-      errors.durationMinutes = "How long did you walk for?";
+    const duration = parseDurationMinutes(walk.durationText);
+    if (walk.durationText.trim() === "") {
+      errors.durationText = "How long did you walk for?";
+    } else if (duration == null) {
+      errors.durationText = "Use 6:13 or 6.2.";
     }
     if (walk.startTime !== "" && !TIME_PATTERN.test(walk.startTime)) {
       errors.startTime = "Use a 24-hour time like 07:30.";
@@ -57,11 +62,12 @@ function validateWalks(walks: WalkDraft[]): WalkFieldErrors[] {
       errors.hoursSincePhysio = "Only applies to a walk after physio.";
     }
     const points = walk.painPoints;
-    if (points.some((p) => p.minuteMark == null || p.pain == null)) {
-      errors.painPoints = "Every pain reading needs a time and a level.";
+    const minutes = points.map((p) => parseDurationMinutes(p.minuteText));
+    if (points.some((p, i) => p.pain == null || minutes[i] == null)) {
+      errors.painPoints = "Every reading needs a time (6:13 or 6.2) and a level.";
     } else if (
-      walk.durationMinutes != null &&
-      points.some((p) => p.minuteMark! > walk.durationMinutes!)
+      duration != null &&
+      minutes.some((m) => m != null && m > duration)
     ) {
       errors.painPoints = "A reading cannot be after the walk ended.";
     }
@@ -85,8 +91,8 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
       errs.map((err, i) => {
         if (i !== index) return err;
         const next = { ...err };
-        if ("durationMinutes" in patch) {
-          delete next.durationMinutes;
+        if ("durationText" in patch) {
+          delete next.durationText;
           delete next.painPoints;
         }
         if ("startTime" in patch) delete next.startTime;
@@ -102,7 +108,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
   function updatePainPoint(
     walkIndex: number,
     pointIndex: number,
-    patch: Partial<{ minuteMark: number | null; pain: number | null }>,
+    patch: Partial<{ minuteText: string; pain: number | null }>,
   ) {
     const walk = walks[walkIndex];
     updateWalk(walkIndex, {
@@ -124,15 +130,17 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
       date: init.date,
       walks: walks.map((walk) => ({
         startTime: walk.startTime === "" ? null : walk.startTime,
-        // Validated above — non-null by this point.
-        durationMinutes: walk.durationMinutes!,
+        // Validated above — parses by this point.
+        durationMinutes: parseDurationMinutes(walk.durationText)!,
         steps: walk.steps,
         stepsBefore: walk.stepsBefore,
         physioTiming: walk.physioTiming === "" ? null : walk.physioTiming,
         hoursSincePhysio: walk.hoursSincePhysio,
+        painAfter: walk.painAfter,
+        painDurationMinutes: walk.painDurationMinutes,
         notes: walk.notes.trim() === "" ? null : walk.notes,
         painPoints: walk.painPoints.map((point) => ({
-          minuteMark: point.minuteMark!,
+          minuteMark: parseDurationMinutes(point.minuteText)!,
           pain: point.pain!,
         })),
       })),
@@ -185,22 +193,22 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
 
               <div className={styles.exerciseGrid}>
                 <div className={styles.field}>
-                  <Label htmlFor={`duration-${i}`} className={styles.fieldLabel}>
-                    Total time (min)
+                  <Label
+                    htmlFor={`duration-${i}`}
+                    className={styles.fieldLabel}
+                  >
+                    Total time
                   </Label>
-                  <NumberField
+                  <DurationField
                     id={`duration-${i}`}
-                    value={walk.durationMinutes}
-                    onChange={(v) => updateWalk(i, { durationMinutes: v })}
-                    min={0.5}
-                    max={600}
-                    step={1}
-                    maxFractionDigits={1}
-                    invalid={!!err.durationMinutes}
+                    value={walk.durationText}
+                    onChange={(v) => updateWalk(i, { durationText: v })}
+                    placeholder="6:13"
+                    invalid={!!err.durationText}
                   />
-                  {err.durationMinutes && (
+                  {err.durationText && (
                     <span className={styles.fieldError}>
-                      {err.durationMinutes}
+                      {err.durationText}
                     </span>
                   )}
                 </div>
@@ -228,7 +236,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     htmlFor={`steps-before-${i}`}
                     className={styles.fieldLabel}
                   >
-                    Total steps before walk (optional)
+                    Steps before walk (optional)
                   </Label>
                   <NumberField
                     id={`steps-before-${i}`}
@@ -282,10 +290,14 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                   className={styles.tagGroup}
                 >
                   <ToggleButton.Root value="before">
-                    <ToggleButton.Indicator>Before physio</ToggleButton.Indicator>
+                    <ToggleButton.Indicator>
+                      Before physio
+                    </ToggleButton.Indicator>
                   </ToggleButton.Root>
                   <ToggleButton.Root value="after">
-                    <ToggleButton.Indicator>After physio</ToggleButton.Indicator>
+                    <ToggleButton.Indicator>
+                      After physio
+                    </ToggleButton.Indicator>
                   </ToggleButton.Root>
                 </ToggleButtonGroup>
 
@@ -330,18 +342,15 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                         htmlFor={`point-minute-${i}-${j}`}
                         className={styles.fieldLabel}
                       >
-                        Minutes in
+                        Time in
                       </Label>
-                      <NumberField
+                      <DurationField
                         id={`point-minute-${i}-${j}`}
-                        value={point.minuteMark}
+                        value={point.minuteText}
                         onChange={(v) =>
-                          updatePainPoint(i, j, { minuteMark: v })
+                          updatePainPoint(i, j, { minuteText: v })
                         }
-                        min={0}
-                        max={600}
-                        step={1}
-                        maxFractionDigits={1}
+                        placeholder="4:36"
                         invalid={!!err.painPoints}
                       />
                     </div>
@@ -399,8 +408,52 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                 </Button>
               </div>
 
+              <div className={styles.subsection}>
+                <span className={styles.fieldLabel}>After the walk</span>
+                <div className={styles.exerciseGrid}>
+                  <div className={styles.field}>
+                    <Label
+                      htmlFor={`pain-after-${i}`}
+                      className={styles.fieldLabel}
+                    >
+                      Pain after (optional)
+                    </Label>
+                    <NumberField
+                      id={`pain-after-${i}`}
+                      value={walk.painAfter}
+                      onChange={(v) => updateWalk(i, { painAfter: v })}
+                      min={PAIN_SCALE_MIN}
+                      max={PAIN_SCALE_MAX}
+                      step={PAIN_SCALE_STEP}
+                      maxFractionDigits={1}
+                    />
+                  </div>
+                  <div className={styles.field}>
+                    <Label
+                      htmlFor={`pain-duration-${i}`}
+                      className={styles.fieldLabel}
+                    >
+                      Pain lasted (min, optional)
+                    </Label>
+                    <NumberField
+                      id={`pain-duration-${i}`}
+                      value={walk.painDurationMinutes}
+                      onChange={(v) =>
+                        updateWalk(i, { painDurationMinutes: v })
+                      }
+                      min={0}
+                      max={1440}
+                      step={5}
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className={styles.field}>
-                <Label htmlFor={`walk-notes-${i}`} className={styles.fieldLabel}>
+                <Label
+                  htmlFor={`walk-notes-${i}`}
+                  className={styles.fieldLabel}
+                >
                   Notes
                 </Label>
                 <Textarea

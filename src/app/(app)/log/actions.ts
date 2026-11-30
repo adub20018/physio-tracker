@@ -54,6 +54,8 @@ async function mergeAndSave(
         stepsBefore: walk.stepsBefore,
         physioTiming: walk.physioTiming,
         hoursSincePhysio: walk.hoursSincePhysio,
+        painAfter: walk.painAfter,
+        painDurationMinutes: walk.painDurationMinutes,
         notes: walk.notes,
         painPoints: walk.painPoints.map((point) => ({
           minuteMark: point.minuteMark,

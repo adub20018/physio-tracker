@@ -52,9 +52,10 @@ export const BLANK_EXERCISE: ExerciseDraft = {
   notes: "",
 };
 
-// One pain reading inside a walk: how far in, and how bad.
+// Durations are held as the raw text the user typed so a half-finished "6:" is
+// not destroyed mid-keystroke; parsed to decimal minutes on submit.
 export type WalkPainPointDraft = {
-  minuteMark: number | null;
+  minuteText: string;
   pain: number | null;
 };
 
@@ -62,30 +63,62 @@ export type WalkPainPointDraft = {
 // InputNumber's empty state round-trips.
 export type WalkDraft = {
   startTime: string;
-  durationMinutes: number | null;
+  durationText: string;
   steps: number | null;
   stepsBefore: number | null;
   physioTiming: "before" | "after" | "";
   hoursSincePhysio: number | null;
+  painAfter: number | null;
+  painDurationMinutes: number | null;
   notes: string;
   painPoints: WalkPainPointDraft[];
 };
 
 export const BLANK_WALK: WalkDraft = {
   startTime: "",
-  durationMinutes: null,
+  durationText: "",
   steps: null,
   stepsBefore: null,
   physioTiming: "",
   hoursSincePhysio: null,
+  painAfter: null,
+  painDurationMinutes: null,
   notes: "",
   painPoints: [],
 };
 
 export const BLANK_WALK_PAIN_POINT: WalkPainPointDraft = {
-  minuteMark: null,
+  minuteText: "",
   pain: null,
 };
+
+// Text input for a duration. inputMode is "text" rather than "numeric" so the
+// colon is reachable on a phone keyboard; decimals work on the same keyboard.
+export function DurationField({
+  id,
+  value,
+  onChange,
+  placeholder,
+  invalid,
+}: {
+  id?: string;
+  value: string;
+  onChange: (text: string) => void;
+  placeholder?: string;
+  invalid?: boolean;
+}) {
+  return (
+    <InputText
+      id={id}
+      value={value}
+      placeholder={placeholder}
+      inputMode="text"
+      invalid={invalid}
+      className={styles.input}
+      onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
+    />
+  );
+}
 
 // ISO YYYY-MM-DD ↔ local Date, without timezone drift.
 export function isoToDate(iso: string): Date {

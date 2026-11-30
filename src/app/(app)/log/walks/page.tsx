@@ -6,6 +6,7 @@ import { dailyLogRepository } from "@/repositories";
 import { resolveDateParam } from "@/lib/dates";
 import { LogSectionHeader } from "@/components/ui/log/log-section-header";
 import { WalksSectionForm } from "@/components/ui/log/walks-section-form";
+import { formatDurationMinutes } from "@/lib/duration";
 import type { WalkDraft } from "@/components/ui/log/log-fields";
 
 export const dynamic = "force-dynamic";
@@ -24,14 +25,16 @@ export default async function LogWalksPage({
   const walks: WalkDraft[] =
     existing?.walks.map((walk) => ({
       startTime: walk.startTime ?? "",
-      durationMinutes: walk.durationMinutes,
+      durationText: formatDurationMinutes(walk.durationMinutes),
       steps: walk.steps,
       stepsBefore: walk.stepsBefore,
       physioTiming: walk.physioTiming ?? "",
       hoursSincePhysio: walk.hoursSincePhysio,
+      painAfter: walk.painAfter,
+      painDurationMinutes: walk.painDurationMinutes,
       notes: walk.notes ?? "",
       painPoints: walk.painPoints.map((point) => ({
-        minuteMark: point.minuteMark,
+        minuteText: formatDurationMinutes(point.minuteMark),
         pain: point.pain,
       })),
     })) ?? [];

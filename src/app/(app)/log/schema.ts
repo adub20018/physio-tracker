@@ -62,6 +62,9 @@ export const walkSchema = z
     stepsBefore: z.number().int().min(0).max(200000).nullable(),
     physioTiming: z.enum(["before", "after"]).nullable(),
     hoursSincePhysio: z.number().min(0).max(24).nullable(),
+    painAfter: painValue,
+    // Minutes; a flare that outlasts the day is capped at 24h.
+    painDurationMinutes: z.number().min(0).max(1440).nullable(),
     notes: optionalText,
     painPoints: z.array(walkPainPointSchema).max(20),
   })

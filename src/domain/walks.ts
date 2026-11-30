@@ -98,7 +98,10 @@ export function bestTolerance(walks: DomainWalk[]): WalkTolerance | null {
 // read as "at least", and the caller is comparing like with like.
 export function averageToleranceMinutes(walks: DomainWalk[]): number | null {
   if (walks.length === 0) return null;
-  const total = walks.reduce((sum, walk) => sum + walkTolerance(walk).minutes, 0);
+  const total = walks.reduce(
+    (sum, walk) => sum + walkTolerance(walk).minutes,
+    0,
+  );
   return total / walks.length;
 }
 

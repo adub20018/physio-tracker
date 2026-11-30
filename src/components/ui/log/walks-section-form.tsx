@@ -256,10 +256,14 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                   >
                     Started at (optional)
                   </Label>
+                  {/* A native time field: on a phone this opens the OS time
+                      picker, where a plain text input offers a numeric keypad
+                      with no colon. Its value is always 24-hour "HH:MM" even
+                      where the device shows AM/PM, so what we store and
+                      validate is unchanged. */}
                   <InputText
                     id={`start-time-${i}`}
-                    placeholder="07:30"
-                    inputMode="numeric"
+                    type="time"
                     value={walk.startTime}
                     invalid={!!err.startTime}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>

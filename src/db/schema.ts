@@ -129,6 +129,10 @@ export const walks = pgTable("walks", {
     .references(() => dailyLogs.id, { onDelete: "cascade" }),
   // "HH:MM" clock start, optional — a morning walk may behave unlike a late one.
   startTime: text("start_time"),
+  // Position within the day as entered. Walks sort by startTime first; this is
+  // the stable tiebreak for untimed ones, which would otherwise come back from
+  // Postgres in no particular order after every save rewrites the rows.
+  sortOrder: integer("sort_order").notNull().default(0),
   durationMinutes: real("duration_minutes").notNull(),
   steps: integer("steps"),
   // Steps already walked that day when this one started, for context on why

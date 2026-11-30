@@ -1,10 +1,10 @@
 // GET /history/export — downloads logged days as CSV so data is never locked
-// in. One row per day, exercises summarized into one column. Optional ?range=
+// in. One row per day, with exercises and walks each summarized into one column. Optional ?range=
 // (see lib/export-range.ts) narrows it; "custom" also needs ?from=&to=.
 import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/auth/get-current-user";
 import { dailyLogRepository } from "@/repositories";
-import { summarizeExercises } from "@/lib/format";
+import { summarizeExercises, summarizeWalks } from "@/lib/format";
 import { toCsv } from "@/lib/csv";
 import { todayIso } from "@/lib/dates";
 import { filterWindow } from "@/domain/aggregate";
@@ -51,6 +51,7 @@ export async function GET(request: NextRequest) {
       "pain_types",
       "activity_tags",
       "exercises",
+      "walks",
       "general_notes",
     ],
     logs.map((l) => [
@@ -63,6 +64,7 @@ export async function GET(request: NextRequest) {
       (l.painTypes ?? []).join("; "),
       (l.activityTags ?? []).join("; "),
       summarizeExercises(l),
+      summarizeWalks(l),
       l.generalNotes,
     ]),
   );

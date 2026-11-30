@@ -118,6 +118,42 @@ export const dashboardWidgets = pgTable("dashboard_widgets", {
   mobileH: integer("mobile_h"),
 });
 
+// One timed walk. Deliberately NOT an exerciseEntry: physio load sums every row
+// in that table, and walking tolerance must not move it. Several per day.
+export const walks = pgTable("walks", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  dailyLogId: text("daily_log_id")
+    .notNull()
+    .references(() => dailyLogs.id, { onDelete: "cascade" }),
+  // "HH:MM" clock start, optional — a morning walk may behave unlike a late one.
+  startTime: text("start_time"),
+  durationMinutes: real("duration_minutes").notNull(),
+  steps: integer("steps"),
+  // Steps already walked that day when this one started, for context on why
+  // tolerance varies between walks.
+  stepsBefore: integer("steps_before"),
+  // Relative to the same day's physio only; null when not recorded.
+  physioTiming: text("physio_timing", { enum: ["before", "after"] }),
+  // Only meaningful alongside physioTiming "after".
+  hoursSincePhysio: real("hours_since_physio"),
+  notes: text("notes"),
+});
+
+// "4/10 at 7 minutes in". Minutes from the walk's own start, so walks compare
+// directly regardless of what time of day they happened.
+export const walkPainPoints = pgTable("walk_pain_points", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  walkId: text("walk_id")
+    .notNull()
+    .references(() => walks.id, { onDelete: "cascade" }),
+  minuteMark: real("minute_mark").notNull(),
+  pain: real("pain").notNull(),
+});
+
 export type DailyLog = typeof dailyLogs.$inferSelect;
 export type NewDailyLog = typeof dailyLogs.$inferInsert;
 export type ExerciseEntry = typeof exerciseEntries.$inferSelect;
@@ -126,3 +162,7 @@ export type Dashboard = typeof dashboards.$inferSelect;
 export type NewDashboard = typeof dashboards.$inferInsert;
 export type DashboardWidgetRow = typeof dashboardWidgets.$inferSelect;
 export type NewDashboardWidgetRow = typeof dashboardWidgets.$inferInsert;
+export type Walk = typeof walks.$inferSelect;
+export type NewWalk = typeof walks.$inferInsert;
+export type WalkPainPoint = typeof walkPainPoints.$inferSelect;
+export type NewWalkPainPoint = typeof walkPainPoints.$inferInsert;

@@ -6,11 +6,13 @@ import { dailyLogRepository } from "@/repositories";
 import { resolveDateParam } from "@/lib/dates";
 import { BoneFracture } from "lucide-react";
 import { Dumbbell } from "lucide-react";
+import { Timer } from "lucide-react";
 import { StickyNote } from "lucide-react";
 import {
   painProgress,
   activityProgress,
   physioProgress,
+  walksProgress,
   notesProgress,
 } from "@/lib/log-summaries";
 import {
@@ -84,6 +86,33 @@ export default async function LogReviewPage({
         </div>
       ),
       progress: activityProgress(existing),
+    },
+    {
+      href: `/log/walks?date=${date}`,
+      title: "Timed walks",
+      icons: [<Timer key="walks" size={16} />],
+      summary: (
+        <div className={styles.summaryContainer}>
+          {existing?.walks.length ? (
+            existing.walks.map((walk) => (
+              <span key={walk.id} className={styles.summaryText}>
+                <Timer size={14} /> {walk.durationMinutes} min
+                {walk.steps != null && ` · ${walk.steps.toLocaleString()} steps`}
+                {walk.painPoints.length > 0
+                  ? ` · ${walk.painPoints
+                      .map((p) => `${p.pain} at ${p.minuteMark}min`)
+                      .join(", ")}`
+                  : " · no pain"}
+              </span>
+            ))
+          ) : (
+            <span className={styles.summaryText}>
+              <Timer size={14} /> —
+            </span>
+          )}
+        </div>
+      ),
+      progress: walksProgress(existing),
     },
     {
       href: `/log/physio?date=${date}`,

@@ -52,6 +52,41 @@ export const BLANK_EXERCISE: ExerciseDraft = {
   notes: "",
 };
 
+// One pain reading inside a walk: how far in, and how bad.
+export type WalkPainPointDraft = {
+  minuteMark: number | null;
+  pain: number | null;
+};
+
+// One walk row in the Walks form. Numeric fields are number|null so
+// InputNumber's empty state round-trips.
+export type WalkDraft = {
+  startTime: string;
+  durationMinutes: number | null;
+  steps: number | null;
+  stepsBefore: number | null;
+  physioTiming: "before" | "after" | "";
+  hoursSincePhysio: number | null;
+  notes: string;
+  painPoints: WalkPainPointDraft[];
+};
+
+export const BLANK_WALK: WalkDraft = {
+  startTime: "",
+  durationMinutes: null,
+  steps: null,
+  stepsBefore: null,
+  physioTiming: "",
+  hoursSincePhysio: null,
+  notes: "",
+  painPoints: [],
+};
+
+export const BLANK_WALK_PAIN_POINT: WalkPainPointDraft = {
+  minuteMark: null,
+  pain: null,
+};
+
 // ISO YYYY-MM-DD ↔ local Date, without timezone drift.
 export function isoToDate(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);

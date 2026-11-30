@@ -42,3 +42,30 @@ export function summarizeExercises(log: Pick<DailyLogWithExercises, "exercises">
   }
   return lines.join("; ");
 }
+
+// One line per walk: duration, steps, and each pain reading as "level@minute".
+// Used by the CSV export so walks leave the app with the rest of the day.
+export function summarizeWalks(log: Pick<DailyLogWithExercises, "walks">): string {
+  return log.walks
+    .map((walk) => {
+      const parts = [`${walk.durationMinutes}min`];
+      if (walk.steps != null) parts.push(`${walk.steps} steps`);
+      if (walk.stepsBefore != null) parts.push(`after ${walk.stepsBefore} steps`);
+      if (walk.startTime) parts.push(`at ${walk.startTime}`);
+      if (walk.physioTiming === "before") parts.push("pre-physio");
+      if (walk.physioTiming === "after") {
+        parts.push(
+          walk.hoursSincePhysio != null
+            ? `${walk.hoursSincePhysio}h after physio`
+            : "post-physio",
+        );
+      }
+      parts.push(
+        walk.painPoints.length > 0
+          ? walk.painPoints.map((p) => `${p.pain}@${p.minuteMark}min`).join(" ")
+          : "no pain",
+      );
+      return parts.join(", ");
+    })
+    .join("; ");
+}

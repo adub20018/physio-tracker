@@ -10,6 +10,7 @@ import {
   painSectionSchema,
   activitySectionSchema,
   physioSectionSchema,
+  walksSectionSchema,
   notesSectionSchema,
 } from "./schema";
 
@@ -42,6 +43,22 @@ async function mergeAndSave(
         intensityMin: ex.intensityMin,
         intensityMax: ex.intensityMax,
         notes: ex.notes,
+      })) ?? [],
+    // Carried forward like exercises: upsert replaces both lists wholesale, so
+    // omitting this would wipe the day's walks whenever another section saves.
+    walks:
+      existing?.walks.map((walk) => ({
+        startTime: walk.startTime,
+        durationMinutes: walk.durationMinutes,
+        steps: walk.steps,
+        stepsBefore: walk.stepsBefore,
+        physioTiming: walk.physioTiming,
+        hoursSincePhysio: walk.hoursSincePhysio,
+        notes: walk.notes,
+        painPoints: walk.painPoints.map((point) => ({
+          minuteMark: point.minuteMark,
+          pain: point.pain,
+        })),
       })) ?? [],
   };
   await dailyLogRepository.upsert(userId, { ...base, ...patch });
@@ -93,5 +110,16 @@ export async function saveNotesSection(payload: unknown): Promise<SaveResult> {
   const user = await getCurrentUser();
   const { date, ...patch } = parsed.data;
   await mergeAndSave(user.id, date, patch);
+  return { ok: true, date };
+}
+
+export async function saveWalksSection(payload: unknown): Promise<SaveResult> {
+  const parsed = walksSectionSchema.safeParse(payload);
+  if (!parsed.success) {
+    return { ok: false, errors: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
+  }
+  const user = await getCurrentUser();
+  const { date, walks } = parsed.data;
+  await mergeAndSave(user.id, date, { walks });
   return { ok: true, date };
 }

@@ -8,6 +8,7 @@ import {
   painProgress,
   activityProgress,
   physioProgress,
+  walksProgress,
   notesProgress,
 } from "@/lib/log-summaries";
 
@@ -17,6 +18,7 @@ import { ClampedText } from "@/components/ui/log/clamped-text";
 import { BoneFracture } from "lucide-react";
 import { Dumbbell } from "lucide-react";
 import { StickyNote } from "lucide-react";
+import { Timer } from "lucide-react";
 import {
   Sunrise,
   Sun,
@@ -96,6 +98,38 @@ export default async function LogOverviewPage({
         </div>
       ),
       progress: activityProgress(existing),
+    },
+    {
+      href: `/log/walks?date=${date}`,
+      title: "Timed walks",
+      icons: [<Timer key="walks" size={16} />],
+      badgeStyle: {
+        background: `color-mix(in srgb, ${SERIES.steps} 14%, transparent)`,
+        color: SERIES.steps,
+      },
+      fillBody: false,
+      summary: (
+        <div className={styles.summaryContainer}>
+          {existing?.walks.length ? (
+            existing.walks.map((walk, i) => {
+              const firstPain = walk.painPoints[0];
+              return (
+                <span key={i} className={styles.summaryText}>
+                  <Timer size={14} /> {walk.durationMinutes} min
+                  {firstPain
+                    ? ` · pain ${firstPain.pain} at ${firstPain.minuteMark} min`
+                    : " · no pain"}
+                </span>
+              );
+            })
+          ) : (
+            <span className={styles.summaryText}>
+              <Timer size={14} /> —
+            </span>
+          )}
+        </div>
+      ),
+      progress: walksProgress(existing),
     },
     {
       href: `/log/physio?date=${date}`,

@@ -224,7 +224,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     htmlFor={`walk-steps-${i}`}
                     className={styles.fieldLabel}
                   >
-                    Steps on this walk (optional)
+                    Steps
                   </Label>
                   <NumberField
                     id={`walk-steps-${i}`}
@@ -242,7 +242,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     htmlFor={`steps-before-${i}`}
                     className={styles.fieldLabel}
                   >
-                    Steps before walk (optional)
+                    Steps prior
                   </Label>
                   <NumberField
                     id={`steps-before-${i}`}
@@ -260,7 +260,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     htmlFor={`start-time-${i}`}
                     className={styles.fieldLabel}
                   >
-                    Started at (optional)
+                    Started at
                   </Label>
                   {/* A native time field: on a phone this opens the OS time
                       picker, where a plain text input offers a numeric keypad

@@ -53,7 +53,8 @@ function validateWalks(walks: WalkDraft[]): WalkFieldErrors[] {
     if (walk.durationText.trim() === "") {
       errors.durationText = "How long did you walk for?";
     } else if (duration == null) {
-      errors.durationText = "Use 6:13 or 6.2.";
+      errors.durationText =
+        "Use mm:ss (6:13), h:mm:ss (1:30:00), or minutes (6.2).";
     }
     if (walk.startTime !== "" && !TIME_PATTERN.test(walk.startTime)) {
       errors.startTime = "Use a 24-hour time like 07:30.";
@@ -64,7 +65,8 @@ function validateWalks(walks: WalkDraft[]): WalkFieldErrors[] {
     const points = walk.painPoints;
     const minutes = points.map((p) => parseDurationMinutes(p.minuteText));
     if (points.some((p, i) => p.pain == null || minutes[i] == null)) {
-      errors.painPoints = "Every reading needs a time (6:13 or 6.2) and a level.";
+      errors.painPoints =
+        "Every reading needs a time (mm:ss, like 4:36) and a level.";
     } else if (
       duration != null &&
       minutes.some((m) => m != null && m > duration)
@@ -206,9 +208,13 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     placeholder="6:13"
                     invalid={!!err.durationText}
                   />
-                  {err.durationText && (
+                  {err.durationText ? (
                     <span className={styles.fieldError}>
                       {err.durationText}
+                    </span>
+                  ) : (
+                    <span className={styles.hint}>
+                      mm:ss — use h:mm:ss past an hour
                     </span>
                   )}
                 </div>

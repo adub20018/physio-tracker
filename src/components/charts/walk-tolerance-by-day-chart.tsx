@@ -6,13 +6,19 @@
 // reading as a bad day rather than a different kind of walk. Sharing a column
 // says "these two belong together", and the leftmost sub-bar is always that
 // day's first walk, so position carries meaning too.
+//
+// Every column is the same width whatever it holds: one walk fills it, two
+// split it in half. Recharts can't do that on its own — grouped bars divide
+// the band by the number of <Bar> components, so every day would reserve a
+// slot for a second walk it may not have, leaving thin bars and gaps. Each
+// segment is therefore drawn by a custom shape that recomputes x and width
+// from that day's own walk count.
 "use client";
 
 import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -40,6 +46,19 @@ const SEVERITY_COLOR: Record<PainSeverity, string> = {
 };
 
 const PAIN_FREE_COLOR = "var(--pain-none)";
+
+// Gap between walks inside one day's column, in pixels.
+const WALK_GAP = 2;
+
+// What Recharts hands a custom bar shape. Typed narrowly: only the geometry
+// and the row are needed.
+type BarShapeProps = {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  payload?: DayRow;
+};
 
 // Recharts needs one flat row per category, so each walk slot becomes its own
 // pair of keys. Missing slots stay undefined and simply aren't drawn.
@@ -91,6 +110,44 @@ function DayTooltipContent({
       ))}
     </div>
   );
+}
+
+// Redraws one stacked segment at the width that day's column deserves.
+// Recharts lays the slots out evenly, so the band's left edge and full width
+// can be recovered from this slot's own x/width, then re-divided by the number
+// of walks actually logged that day.
+function makeSegmentShape(
+  slot: number,
+  slotCount: number,
+  walkCountFor: (date: string) => number,
+  fillFor: (date: string) => string,
+  fillOpacity: number,
+) {
+  function SegmentShape({ x, y, width, height, payload }: BarShapeProps) {
+    if (x == null || y == null || !width || !height || height <= 0) return <g />;
+    const date = payload?.date;
+    if (typeof date !== "string") return <g />;
+
+    const walkCount = walkCountFor(date);
+    // This day has no walk in this slot — draw nothing rather than a sliver.
+    if (slot >= walkCount) return <g />;
+
+    const bandLeft = x - slot * (width + WALK_GAP);
+    const bandWidth = slotCount * width + (slotCount - 1) * WALK_GAP;
+    const barWidth = (bandWidth - (walkCount - 1) * WALK_GAP) / walkCount;
+
+    return (
+      <rect
+        x={bandLeft + slot * (barWidth + WALK_GAP)}
+        y={y}
+        width={barWidth}
+        height={height}
+        fill={fillFor(date)}
+        fillOpacity={fillOpacity}
+      />
+    );
+  }
+  return SegmentShape;
 }
 
 export function WalkToleranceByDayChart({
@@ -154,6 +211,8 @@ export function WalkToleranceByDayChart({
   const maxMinutes = Math.max(...points.map((p) => p.durationMinutes));
   const yMax = roundUpTo(Math.max(maxMinutes * 1.1, 5), 5);
 
+  const walkCountFor = (date: string) => walksByDate.get(date)?.length ?? 0;
+
   const severityAt = (date: string, slot: number): PainSeverity => {
     const walk = walksByDate.get(date)?.[slot];
     if (!walk || walk.peakPain == null) return "none";
@@ -206,9 +265,10 @@ export function WalkToleranceByDayChart({
           onMouseDown={onChartClick}
           accessibilityLayer={false}
           margin={{ top: 6, right: 12, bottom: 0, left: -18 }}
-          // Walks within a day nearly touch; days stay clearly apart.
-          barGap={1}
-          barCategoryGap="28%"
+          // Must match WALK_GAP: the shape maths recovers the band's left edge
+          // from this slot's x, which depends on the gap Recharts used.
+          barGap={WALK_GAP}
+          barCategoryGap="18%"
         >
           <CartesianGrid stroke={CHART_CHROME.grid} vertical={false} />
           <XAxis
@@ -233,15 +293,22 @@ export function WalkToleranceByDayChart({
             cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
             active={tooltipSuppressed ? false : undefined}
           />
-          {/* One stackId per walk slot: same id stacks, different ids sit side
-              by side — which is what puts a day's walks in one column. */}
+          {/* One stackId per walk slot: same id stacks the pain-free and
+              painful halves of a walk, different ids sit side by side. The
+              custom shape then widens each to fill the column when that day
+              logged fewer walks than the busiest one. */}
           {slots.map((slot) => [
             <Bar
               key={freeKey(slot)}
               dataKey={freeKey(slot)}
               stackId={`walk-${slot}`}
-              fill={PAIN_FREE_COLOR}
-              fillOpacity={0.75}
+              shape={makeSegmentShape(
+                slot,
+                slots.length,
+                walkCountFor,
+                () => PAIN_FREE_COLOR,
+                0.75,
+              )}
               isAnimationActive={!compact}
               animationBegin={0}
               animationDuration={300}
@@ -251,19 +318,18 @@ export function WalkToleranceByDayChart({
               key={painKey(slot)}
               dataKey={painKey(slot)}
               stackId={`walk-${slot}`}
+              shape={makeSegmentShape(
+                slot,
+                slots.length,
+                walkCountFor,
+                (date) => SEVERITY_COLOR[severityAt(date, slot)],
+                0.85,
+              )}
               isAnimationActive={!compact}
               animationBegin={0}
               animationDuration={300}
               animationEasing="linear"
-            >
-              {rows.map((row) => (
-                <Cell
-                  key={row.date}
-                  fill={SEVERITY_COLOR[severityAt(row.date, slot)]}
-                  fillOpacity={0.85}
-                />
-              ))}
-            </Bar>,
+            />,
           ])}
         </BarChart>
       </ResponsiveContainer>

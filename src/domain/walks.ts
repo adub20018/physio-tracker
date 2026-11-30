@@ -2,6 +2,7 @@
 // that tolerates short bursts but not sustained load, that number tracks
 // progress in a way a daily step count cannot — 4,000 steps in ten trips
 // around the house is a different thing from one ten-minute walk.
+import type { PairedPoint } from "./correlation";
 import type { DomainDay, DomainWalk } from "./types";
 
 // A reading of 0 is "I checked and it didn't hurt", not pain.
@@ -105,4 +106,38 @@ export function averageToleranceMinutes(walks: DomainWalk[]): number | null {
 // above when the caller is working from days rather than walks.
 export function walksIn(days: DomainDay[]): DomainWalk[] {
   return days.flatMap((day) => day.walks);
+}
+
+// "2026-01-04" or "2026-01-04 · walk 2" — a day can hold several.
+function walkLabel(point: WalkTolerancePoint): string {
+  return point.indexInDay === 0
+    ? point.date
+    : `${point.date} · walk ${point.indexInDay + 1}`;
+}
+
+// How long the walk was against how bad it got. Walks with no pain reading are
+// left out: they have no peak to plot, and a 0 would claim one.
+export function walkLengthVsPeakPain(days: DomainDay[]): PairedPoint[] {
+  return walkToleranceSeries(days)
+    .filter((point) => point.peakPain != null)
+    .map((point) => ({
+      x: point.durationMinutes,
+      y: point.peakPain!,
+      label: walkLabel(point),
+      date: point.date,
+    }));
+}
+
+// How long the walk was against how far in pain started. Only walks that
+// actually hurt qualify — a pain-free walk's "onset" is its own duration, so
+// including it would lay points exactly on y = x and invent a correlation.
+export function walkLengthVsPainOnset(days: DomainDay[]): PairedPoint[] {
+  return walkToleranceSeries(days)
+    .filter((point) => !point.tolerance.atLeast)
+    .map((point) => ({
+      x: point.durationMinutes,
+      y: point.tolerance.minutes,
+      label: walkLabel(point),
+      date: point.date,
+    }));
 }

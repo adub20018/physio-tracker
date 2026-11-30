@@ -8,11 +8,9 @@ import { Footprints } from "lucide-react";
 import { BedDouble } from "lucide-react";
 import { WeightTilde } from "lucide-react";
 import { Gauge } from "lucide-react";
-import { Timer } from "lucide-react";
 import { filterWindow } from "@/domain/aggregate";
 import { pearson, correlationStrength } from "@/domain/correlation";
 import { workloadZone } from "@/domain/workload";
-import { formatDurationMinutes } from "@/lib/duration";
 import { DEFINITION_IDS, definitionHref } from "@/lib/definitions";
 import type { PairedPoint } from "@/domain/correlation";
 import type { WidgetDataBundle } from "@/lib/widget-data";
@@ -639,54 +637,6 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
     ),
   },
 
-  {
-    type: "stat-walk-tolerance",
-    label: "Best walk (7D)",
-    category: "Stat tiles",
-    defaultSize: { w: 3, h: 7 },
-    bounds: STAT_TILE_BOUNDS,
-    mobileDefaultSize: { w: 1, h: 9 },
-    mobileBounds: MOBILE_STAT_TILE_BOUNDS,
-    bare: true,
-    render: (bundle, ctx) => {
-      const best = bundle.walkToleranceCurrent;
-      const previous = bundle.walkTolerancePrevious;
-      const delta = fmtDelta(
-        best?.minutes ?? null,
-        previous?.minutes ?? null,
-        1,
-      );
-      return (
-        <StatTile
-          label="Best walk (7D)"
-          // "20:00+" marks a walk that stayed pain-free: the limit was never
-          // reached, so the real tolerance is at least this.
-          value={
-            best
-              ? formatDurationMinutes(best.minutes) + (best.atLeast ? "+" : "")
-              : "—"
-          }
-          delta={delta?.text}
-          deltaDirection={delta?.direction}
-          deltaIsGood={
-            best != null && previous != null
-              ? best.minutes >= previous.minutes
-              : null
-          }
-          deltaLabel="vs previous week"
-          hintHref={definitionHref(DEFINITION_IDS.walkingTolerance)}
-          hint={
-            "Shows the longest you walked before pain started in the last 7 days; a + means that walk finished without any pain.\n\nUse it to answer: \"Am I able to walk for longer before it hurts?\""
-          }
-          icon={<Timer size={16} />}
-          accentColor={SERIES.steps}
-          actions={ctx.editControls}
-          animate={!ctx.compact}
-        />
-      );
-    },
-  },
-
   // ── Dashboard charts ─────────────────────────────────────────────────
   {
     type: "chart-pain-timeline",
@@ -945,6 +895,63 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
   },
 
   // ── Insights charts ──────────────────────────────────────────────────
+  {
+    type: "scatter-walk-length-peak-pain",
+    label: "Walk length vs peak pain",
+    category: "Insights charts",
+    defaultSize: { w: 6, h: 18 },
+    bounds: CHART_BOUNDS,
+    mobileDefaultSize: { w: 2, h: 18 },
+    mobileBounds: MOBILE_CHART_BOUNDS,
+    hint: 'Shows the relationship between how long a walk was and the worst pain it reached.\n\nUse it to answer: "Do longer walks hurt more?"',
+    definitionId: DEFINITION_IDS.walkingTolerance,
+    render: (bundle, ctx) => (
+      <RangedChart
+        ctx={ctx}
+        fullData={bundle.walkLengthVsPeakPainPoints}
+        renderCaption={(data) => <ScatterCaption points={data} />}
+        renderChart={(data) => (
+          <LagScatter
+            points={data}
+            xLabel="Walk length (min)"
+            yLabel="Peak pain"
+            autoScaleYAxis={ctx.autoScaleYAxis}
+            fillHeight={ctx.fillHeight}
+            compact={ctx.compact}
+          />
+        )}
+      />
+    ),
+  },
+  {
+    type: "scatter-walk-length-onset",
+    label: "Walk length vs pain onset",
+    category: "Insights charts",
+    defaultSize: { w: 6, h: 18 },
+    bounds: CHART_BOUNDS,
+    mobileDefaultSize: { w: 2, h: 18 },
+    mobileBounds: MOBILE_CHART_BOUNDS,
+    hint: 'Shows the relationship between how long a walk was and how far in the pain started. Only walks that hurt are plotted.\n\nUse it to answer: "Does pain start later on the days I walk further?"',
+    definitionId: DEFINITION_IDS.walkingTolerance,
+    render: (bundle, ctx) => (
+      <RangedChart
+        ctx={ctx}
+        fullData={bundle.walkLengthVsOnsetPoints}
+        renderCaption={(data) => <ScatterCaption points={data} />}
+        renderChart={(data) => (
+          <LagScatter
+            points={data}
+            xLabel="Walk length (min)"
+            yLabel="Pain started (min)"
+            // Minutes, not the 0-10 pain scale the fixed domain assumes.
+            autoScaleYAxis
+            fillHeight={ctx.fillHeight}
+            compact={ctx.compact}
+          />
+        )}
+      />
+    ),
+  },
   {
     type: "scatter-steps-morning",
     label: "Steps vs next-morning pain",

@@ -4,6 +4,8 @@ import {
   bestTolerance,
   peakWalkPain,
   walkTolerance,
+  walkLengthVsPainOnset,
+  walkLengthVsPeakPain,
   walkToleranceSeries,
   walksIn,
 } from "../walks";
@@ -192,5 +194,70 @@ describe("walksIn", () => {
       day("2026-01-03", [walk(12)]),
     ];
     expect(walksIn(days)).toHaveLength(3);
+  });
+});
+
+describe("walkLengthVsPeakPain", () => {
+  it("pairs duration against the worst reading", () => {
+    const points = walkLengthVsPeakPain([
+      day("2026-01-01", [
+        walk(10, [
+          { minuteMark: 4, pain: 2 },
+          { minuteMark: 8, pain: 5 },
+        ]),
+      ]),
+    ]);
+    expect(points).toEqual([
+      { x: 10, y: 5, label: "2026-01-01", date: "2026-01-01" },
+    ]);
+  });
+
+  it("leaves out walks with no pain recorded", () => {
+    // No peak exists; plotting 0 would claim the walk was measured as painless
+    // when it simply wasn't rated.
+    const points = walkLengthVsPeakPain([
+      day("2026-01-01", [walk(12), walk(9, [{ minuteMark: 3, pain: 2 }])]),
+    ]);
+    expect(points).toHaveLength(1);
+    expect(points[0].y).toBe(2);
+  });
+
+  it("labels the second walk of a day distinctly", () => {
+    const points = walkLengthVsPeakPain([
+      day("2026-01-01", [
+        walk(10, [{ minuteMark: 4, pain: 2 }]),
+        walk(6, [{ minuteMark: 2, pain: 3 }]),
+      ]),
+    ]);
+    expect(points.map((p) => p.label)).toEqual([
+      "2026-01-01",
+      "2026-01-01 · walk 2",
+    ]);
+  });
+});
+
+describe("walkLengthVsPainOnset", () => {
+  it("pairs duration against when pain started", () => {
+    const points = walkLengthVsPainOnset([
+      day("2026-01-01", [walk(12, [{ minuteMark: 4.6, pain: 2 }])]),
+    ]);
+    expect(points).toEqual([
+      { x: 12, y: 4.6, label: "2026-01-01", date: "2026-01-01" },
+    ]);
+  });
+
+  it("excludes pain-free walks so they can't fake a correlation", () => {
+    // A pain-free walk's "onset" is its own duration, so it would sit exactly
+    // on y = x and drag the correlation toward a perfect relationship.
+    const points = walkLengthVsPainOnset([
+      day("2026-01-01", [walk(20), walk(10, [{ minuteMark: 6, pain: 2 }])]),
+      day("2026-01-02", [walk(15)]),
+    ]);
+    expect(points).toHaveLength(1);
+    expect(points[0]).toMatchObject({ x: 10, y: 6 });
+  });
+
+  it("is empty when nothing has hurt yet", () => {
+    expect(walkLengthVsPainOnset([day("2026-01-01", [walk(20)])])).toEqual([]);
   });
 });

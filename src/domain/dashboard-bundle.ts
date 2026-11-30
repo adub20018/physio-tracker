@@ -29,6 +29,8 @@ import {
 } from "./workload";
 import {
   bestTolerance,
+  walkLengthVsPainOnset,
+  walkLengthVsPeakPain,
   walkToleranceSeries,
   walksIn,
   type WalkTolerance,
@@ -124,9 +126,11 @@ export type ChartDataBundle = {
   heatmap: HeatmapDay[];
   // One point per walk, oldest first — walking tolerance over time.
   fullWalkTolerance: WalkTolerancePoint[];
-  // Best tolerance in the stat window and the one before it, for the tile.
+  // Best tolerance in the stat window and the one before it.
   walkToleranceCurrent: WalkTolerance | null;
   walkTolerancePrevious: WalkTolerance | null;
+  walkLengthVsPeakPainPoints: PairedPoint[];
+  walkLengthVsOnsetPoints: PairedPoint[];
   fullWorkload: WorkloadPoint[];
   // Same ratios with exponentially decaying means — see ewmaWorkloadSeries.
   fullWorkloadEwma: WorkloadPoint[];
@@ -186,6 +190,8 @@ export function buildChartDataBundle(
   // Walks are events within a day, so the stat windows are re-filtered here
   // rather than read off windowComparison's per-day aggregates.
   const fullWalkTolerance = walkToleranceSeries(days);
+  const walkLengthVsPeakPainPoints = walkLengthVsPeakPain(days);
+  const walkLengthVsOnsetPoints = walkLengthVsPainOnset(days);
   const walkDaysCurrent = filterWindow(days, statWindowEnd, STAT_WINDOW_DAYS);
   const walkDaysPrevious = filterWindow(
     days,
@@ -440,6 +446,8 @@ export function buildChartDataBundle(
     fullWalkTolerance,
     walkToleranceCurrent,
     walkTolerancePrevious,
+    walkLengthVsPeakPainPoints,
+    walkLengthVsOnsetPoints,
     fullWorkload,
     fullWorkloadEwma,
     fullPhysioLoadZones,

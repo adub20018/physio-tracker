@@ -124,7 +124,8 @@ function makeSegmentShape(
   fillOpacity: number,
 ) {
   function SegmentShape({ x, y, width, height, payload }: BarShapeProps) {
-    if (x == null || y == null || !width || !height || height <= 0) return <g />;
+    if (x == null || y == null || !width || !height || height <= 0)
+      return <g />;
     const date = payload?.date;
     if (typeof date !== "string") return <g />;
 
@@ -171,7 +172,11 @@ export function WalkToleranceByDayChart({
 
   if (points.length === 0) {
     return (
-      <EmptyState message="No walks logged yet" height={260} fill={fillHeight} />
+      <EmptyState
+        message="No walks logged yet"
+        height={260}
+        fill={fillHeight}
+      />
     );
   }
 
@@ -268,7 +273,7 @@ export function WalkToleranceByDayChart({
           // Must match WALK_GAP: the shape maths recovers the band's left edge
           // from this slot's x, which depends on the gap Recharts used.
           barGap={WALK_GAP}
-          barCategoryGap="18%"
+          barCategoryGap="12%"
         >
           <CartesianGrid stroke={CHART_CHROME.grid} vertical={false} />
           <XAxis
@@ -287,9 +292,7 @@ export function WalkToleranceByDayChart({
             tickFormatter={(value: number) => `${value}m`}
           />
           <Tooltip
-            content={
-              <DayTooltipContent walksByDate={walksByDate} />
-            }
+            content={<DayTooltipContent walksByDate={walksByDate} />}
             cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
             active={tooltipSuppressed ? false : undefined}
           />

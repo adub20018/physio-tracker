@@ -9,7 +9,7 @@ Reference doc, kept for planning what to build next. It is not loaded by the app
 so it can go stale — regenerate it from those two files rather than editing here
 and expecting the app to follow.
 
-- **30 widgets**: 7 stat tiles, 13 dashboard charts, 10 insights charts
+- **31 widgets**: 6 stat tiles, 13 dashboard charts, 12 insights charts
 - **25 variables**: 9 logged, 16 derived
 
 ---
@@ -56,12 +56,6 @@ Use it to answer: "Have I stepped up my physio faster than usual?"
 Shows your last 7 days of steps as a multiple of the 28-day baseline you've built up to.
 
 Use it to answer: "Am I increasing my steps gradually?"
-
-#### Best walk (7D)
-
-Shows the longest you walked before pain started in the last 7 days; a + means that walk finished without any pain.
-
-Use it to answer: "Am I able to walk for longer before it hurts?"
 
 ### Dashboard charts
 
@@ -148,6 +142,18 @@ Use it to answer: "When was my pain better or worse?"
 ### Insights charts
 
 Relationships between two variables, plus the two report widgets.
+
+#### Walk length vs peak pain
+
+Shows the relationship between how long a walk was and the worst pain it reached.
+
+Use it to answer: "Do longer walks hurt more?"
+
+#### Walk length vs pain onset
+
+Shows the relationship between how long a walk was and how far in the pain started. Only walks that hurt are plotted.
+
+Use it to answer: "Does pain start later on the days I walk further?"
 
 #### Steps vs next-morning pain
 
@@ -500,8 +506,8 @@ widget ideas are most likely to be worth something.
 | Next-day pairing | Load vs next-day pain, all six scatters |
 | Correlation (r) | all six scatters (as a caption) |
 | Weekly averages | Weekly report card |
-| Timed walks | Walking tolerance, Best walk (7D) |
-| Walking tolerance | Walking tolerance, Walking tolerance by day, Best walk (7D) |
+| Timed walks | Walking tolerance, Walking tolerance by day, Walk length vs peak pain, Walk length vs pain onset |
+| Walking tolerance | Walking tolerance, Walking tolerance by day, Walk length vs pain onset |
 
 Gaps worth noting:
 

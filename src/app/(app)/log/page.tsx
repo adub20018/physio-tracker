@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/auth/get-current-user";
 import { dailyLogRepository } from "@/repositories";
 import { resolveDateParam } from "@/lib/dates";
+import { formatDurationMinutes } from "@/lib/duration";
 import {
   painProgress,
   activityProgress,
@@ -192,9 +193,9 @@ export default async function LogOverviewPage({
               const firstPain = walk.painPoints[0];
               return (
                 <span key={i} className={styles.summaryText}>
-                  <Timer size={14} /> {walk.durationMinutes} min
+                  <Timer size={14} /> {formatDurationMinutes(walk.durationMinutes)}
                   {firstPain
-                    ? ` · pain ${firstPain.pain} at ${firstPain.minuteMark} min`
+                    ? ` · pain ${firstPain.pain} at ${formatDurationMinutes(firstPain.minuteMark)}`
                     : " · no pain"}
                 </span>
               );

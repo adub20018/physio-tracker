@@ -70,6 +70,9 @@ export type WalkDraft = {
   hoursSincePhysio: number | null;
   painAfter: number | null;
   painDurationMinutes: number | null;
+  // Whether the "after the walk" fields are open. UI state, but it lives on the
+  // draft so adding or removing a walk cannot mismatch it with the row.
+  showPainAfter: boolean;
   notes: string;
   painPoints: WalkPainPointDraft[];
 };
@@ -83,6 +86,7 @@ export const BLANK_WALK: WalkDraft = {
   hoursSincePhysio: null,
   painAfter: null,
   painDurationMinutes: null,
+  showPainAfter: false,
   notes: "",
   painPoints: [],
 };

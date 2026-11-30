@@ -32,6 +32,8 @@ export default async function LogWalksPage({
       hoursSincePhysio: walk.hoursSincePhysio,
       painAfter: walk.painAfter,
       painDurationMinutes: walk.painDurationMinutes,
+      showPainAfter:
+        walk.painAfter != null || walk.painDurationMinutes != null,
       notes: walk.notes ?? "",
       painPoints: walk.painPoints.map((point) => ({
         minuteText: formatDurationMinutes(point.minuteMark),

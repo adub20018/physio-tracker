@@ -410,43 +410,76 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
 
               <div className={styles.subsection}>
                 <span className={styles.fieldLabel}>After the walk</span>
-                <div className={styles.exerciseGrid}>
-                  <div className={styles.field}>
-                    <Label
-                      htmlFor={`pain-after-${i}`}
-                      className={styles.fieldLabel}
-                    >
-                      Pain after (optional)
-                    </Label>
-                    <NumberField
-                      id={`pain-after-${i}`}
-                      value={walk.painAfter}
-                      onChange={(v) => updateWalk(i, { painAfter: v })}
-                      min={PAIN_SCALE_MIN}
-                      max={PAIN_SCALE_MAX}
-                      step={PAIN_SCALE_STEP}
-                      maxFractionDigits={1}
-                    />
-                  </div>
-                  <div className={styles.field}>
-                    <Label
-                      htmlFor={`pain-duration-${i}`}
-                      className={styles.fieldLabel}
-                    >
-                      Pain lasted (min, optional)
-                    </Label>
-                    <NumberField
-                      id={`pain-duration-${i}`}
-                      value={walk.painDurationMinutes}
-                      onChange={(v) =>
-                        updateWalk(i, { painDurationMinutes: v })
+                {!walk.showPainAfter && (
+                  <p className={styles.hint}>
+                    Nothing recorded — add it if the pain carried on afterwards.
+                  </p>
+                )}
+                {walk.showPainAfter && (
+                  <div className={styles.painPointRow}>
+                    <div className={styles.field}>
+                      <Label
+                        htmlFor={`pain-after-${i}`}
+                        className={styles.fieldLabel}
+                      >
+                        Pain after
+                      </Label>
+                      <NumberField
+                        id={`pain-after-${i}`}
+                        value={walk.painAfter}
+                        onChange={(v) => updateWalk(i, { painAfter: v })}
+                        min={PAIN_SCALE_MIN}
+                        max={PAIN_SCALE_MAX}
+                        step={PAIN_SCALE_STEP}
+                        maxFractionDigits={1}
+                      />
+                    </div>
+                    <div className={styles.field}>
+                      <Label
+                        htmlFor={`pain-duration-${i}`}
+                        className={styles.fieldLabel}
+                      >
+                        Lasted (min)
+                      </Label>
+                      <NumberField
+                        id={`pain-duration-${i}`}
+                        value={walk.painDurationMinutes}
+                        onChange={(v) =>
+                          updateWalk(i, { painDurationMinutes: v })
+                        }
+                        min={0}
+                        max={1440}
+                        step={5}
+                      />
+                    </div>
+                    <Button
+                      size="small"
+                      severity="danger"
+                      variant="text"
+                      iconOnly
+                      className={styles.painPointRemove}
+                      onClick={() =>
+                        updateWalk(i, {
+                          showPainAfter: false,
+                          painAfter: null,
+                          painDurationMinutes: null,
+                        })
                       }
-                      min={0}
-                      max={1440}
-                      step={5}
-                    />
+                      aria-label="Remove pain after the walk"
+                    >
+                      <Trash2 size={18} />
+                    </Button>
                   </div>
-                </div>
+                )}
+                {!walk.showPainAfter && (
+                  <Button
+                    size="small"
+                    severity="secondary"
+                    onClick={() => updateWalk(i, { showPainAfter: true })}
+                  >
+                    + Add pain after walk
+                  </Button>
+                )}
               </div>
 
               <div className={styles.field}>

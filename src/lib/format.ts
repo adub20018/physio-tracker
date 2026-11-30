@@ -1,6 +1,7 @@
 // Display formatters shared across pages and widgets (history, flare review). Pure
 // presentation helpers — no data access, no business rules.
 import type { DailyLogWithExercises } from "@/repositories";
+import { formatDurationMinutes } from "./duration";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -48,7 +49,7 @@ export function summarizeExercises(log: Pick<DailyLogWithExercises, "exercises">
 export function summarizeWalks(log: Pick<DailyLogWithExercises, "walks">): string {
   return log.walks
     .map((walk) => {
-      const parts = [`${walk.durationMinutes}min`];
+      const parts = [formatDurationMinutes(walk.durationMinutes)];
       if (walk.steps != null) parts.push(`${walk.steps} steps`);
       if (walk.stepsBefore != null) parts.push(`after ${walk.stepsBefore} steps`);
       if (walk.startTime) parts.push(`at ${walk.startTime}`);
@@ -66,7 +67,9 @@ export function summarizeWalks(log: Pick<DailyLogWithExercises, "walks">): strin
       }
       parts.push(
         walk.painPoints.length > 0
-          ? walk.painPoints.map((p) => `${p.pain}@${p.minuteMark}min`).join(" ")
+          ? walk.painPoints
+              .map((p) => `${p.pain}@${formatDurationMinutes(p.minuteMark)}`)
+              .join(" ")
           : "no pain",
       );
       return parts.join(", ");

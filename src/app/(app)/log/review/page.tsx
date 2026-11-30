@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/auth/get-current-user";
 import { dailyLogRepository } from "@/repositories";
 import { resolveDateParam } from "@/lib/dates";
+import { formatDurationMinutes } from "@/lib/duration";
 import { BoneFracture } from "lucide-react";
 import { Dumbbell } from "lucide-react";
 import { Timer } from "lucide-react";
@@ -96,11 +97,11 @@ export default async function LogReviewPage({
           {existing?.walks.length ? (
             existing.walks.map((walk) => (
               <span key={walk.id} className={styles.summaryText}>
-                <Timer size={14} /> {walk.durationMinutes} min
+                <Timer size={14} /> {formatDurationMinutes(walk.durationMinutes)}
                 {walk.steps != null && ` · ${walk.steps.toLocaleString()} steps`}
                 {walk.painPoints.length > 0
                   ? ` · ${walk.painPoints
-                      .map((p) => `${p.pain} at ${p.minuteMark}min`)
+                      .map((p) => `${p.pain} at ${formatDurationMinutes(p.minuteMark)}`)
                       .join(", ")}`
                   : " · no pain"}
               </span>

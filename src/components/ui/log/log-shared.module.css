@@ -232,6 +232,25 @@
   gap: 0.75rem;
 }
 
+/* Minutes + pain + remove, always on one line. The remove button takes an auto
+   column sized to its icon, so it can never wrap onto a row of its own the way
+   it does as a third item in .exerciseGrid's 1fr 1fr. */
+.painPointRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+/* Sits level with the inputs rather than the labels above them. The icon stays
+   small; min-height only grows the tap target, which is otherwise 28px on a
+   form used mostly on a phone. */
+.painPointRemove {
+  margin-bottom: 0.1rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+}
+
 .exerciseHeader {
   display: flex;
   justify-content: space-between;

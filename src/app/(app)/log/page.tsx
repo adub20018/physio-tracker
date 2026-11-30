@@ -99,38 +99,7 @@ export default async function LogOverviewPage({
       ),
       progress: activityProgress(existing),
     },
-    {
-      href: `/log/walks?date=${date}`,
-      title: "Timed walks",
-      icons: [<Timer key="walks" size={16} />],
-      badgeStyle: {
-        background: `color-mix(in srgb, ${SERIES.steps} 14%, transparent)`,
-        color: SERIES.steps,
-      },
-      fillBody: false,
-      summary: (
-        <div className={styles.summaryContainer}>
-          {existing?.walks.length ? (
-            existing.walks.map((walk, i) => {
-              const firstPain = walk.painPoints[0];
-              return (
-                <span key={i} className={styles.summaryText}>
-                  <Timer size={14} /> {walk.durationMinutes} min
-                  {firstPain
-                    ? ` · pain ${firstPain.pain} at ${firstPain.minuteMark} min`
-                    : " · no pain"}
-                </span>
-              );
-            })
-          ) : (
-            <span className={styles.summaryText}>
-              <Timer size={14} /> —
-            </span>
-          )}
-        </div>
-      ),
-      progress: walksProgress(existing),
-    },
+
     {
       href: `/log/physio?date=${date}`,
       title: "Physio exercises",
@@ -206,6 +175,38 @@ export default async function LogOverviewPage({
         </div>
       ),
       progress: physioProgress(existing),
+    },
+    {
+      href: `/log/walks?date=${date}`,
+      title: "Timed walks",
+      icons: [<Timer key="walks" size={16} />],
+      badgeStyle: {
+        background: `color-mix(in srgb, ${SERIES.steps} 14%, transparent)`,
+        color: SERIES.steps,
+      },
+      fillBody: false,
+      summary: (
+        <div className={styles.summaryContainer}>
+          {existing?.walks.length ? (
+            existing.walks.map((walk, i) => {
+              const firstPain = walk.painPoints[0];
+              return (
+                <span key={i} className={styles.summaryText}>
+                  <Timer size={14} /> {walk.durationMinutes} min
+                  {firstPain
+                    ? ` · pain ${firstPain.pain} at ${firstPain.minuteMark} min`
+                    : " · no pain"}
+                </span>
+              );
+            })
+          ) : (
+            <span className={styles.summaryText}>
+              <Timer size={14} /> —
+            </span>
+          )}
+        </div>
+      ),
+      progress: walksProgress(existing),
     },
     {
       href: `/log/notes?date=${date}`,

@@ -210,7 +210,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     htmlFor={`walk-steps-${i}`}
                     className={styles.fieldLabel}
                   >
-                    Steps on this walk
+                    Steps on this walk (optional)
                   </Label>
                   <NumberField
                     id={`walk-steps-${i}`}
@@ -228,7 +228,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     htmlFor={`steps-before-${i}`}
                     className={styles.fieldLabel}
                   >
-                    Steps already done today
+                    Total steps before walk (optional)
                   </Label>
                   <NumberField
                     id={`steps-before-${i}`}
@@ -324,7 +324,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                   </p>
                 )}
                 {walk.painPoints.map((point, j) => (
-                  <div key={j} className={styles.exerciseGrid}>
+                  <div key={j} className={styles.painPointRow}>
                     <div className={styles.field}>
                       <Label
                         htmlFor={`point-minute-${i}-${j}`}
@@ -367,6 +367,8 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                       size="small"
                       severity="danger"
                       variant="text"
+                      iconOnly
+                      className={styles.painPointRemove}
                       onClick={() =>
                         updateWalk(i, {
                           painPoints: walk.painPoints.filter((_, k) => k !== j),
@@ -374,7 +376,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                       }
                       aria-label={`Remove pain reading ${j + 1}`}
                     >
-                      <Trash2 size={20} />
+                      <Trash2 size={18} />
                     </Button>
                   </div>
                 ))}

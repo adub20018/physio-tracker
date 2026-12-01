@@ -40,6 +40,44 @@ export function peakWalkPain(walk: DomainWalk): number | null {
   return Math.max(...walk.painPoints.map((point) => point.pain));
 }
 
+// A stretch of the walk at one pain level. Pain 0 is the pain-free stretch
+// before the first reading — or after one that recorded the pain easing off.
+export type PainBand = {
+  fromMinute: number;
+  toMinute: number;
+  pain: number;
+};
+
+// Splits a walk into consecutive bands. A reading sets the level from its own
+// minute until the next reading, so a walk that crept 1 -> 2 -> 3 is three
+// bands, not one painted with its worst value.
+export function walkPainBands(walk: DomainWalk): PainBand[] {
+  const readings = [...walk.painPoints]
+    .map((point) => ({
+      // A reading logged past the end can't open a band beyond the walk.
+      minuteMark: Math.min(point.minuteMark, walk.durationMinutes),
+      pain: point.pain,
+    }))
+    .sort((a, b) => a.minuteMark - b.minuteMark);
+
+  const bands: PainBand[] = [];
+  let cursor = 0;
+  let level = 0;
+
+  for (const reading of readings) {
+    // Two readings at the same minute: the later one wins, no empty band.
+    if (reading.minuteMark > cursor) {
+      bands.push({ fromMinute: cursor, toMinute: reading.minuteMark, pain: level });
+      cursor = reading.minuteMark;
+    }
+    level = reading.pain;
+  }
+  if (cursor < walk.durationMinutes) {
+    bands.push({ fromMinute: cursor, toMinute: walk.durationMinutes, pain: level });
+  }
+  return bands;
+}
+
 // One plotted walk: its day, where it sat in that day, and its tolerance.
 export type WalkTolerancePoint = {
   date: string;
@@ -48,6 +86,8 @@ export type WalkTolerancePoint = {
   tolerance: WalkTolerance;
   durationMinutes: number;
   peakPain: number | null;
+  // Consecutive level changes, for drawing the bar.
+  painBands: PainBand[];
   painAfter: number | null;
   painDurationMinutes: number | null;
   steps: number | null;
@@ -66,6 +106,7 @@ export function walkToleranceSeries(days: DomainDay[]): WalkTolerancePoint[] {
       tolerance: walkTolerance(walk),
       durationMinutes: walk.durationMinutes,
       peakPain: peakWalkPain(walk),
+      painBands: walkPainBands(walk),
       painAfter: walk.painAfter,
       painDurationMinutes: walk.painDurationMinutes,
       steps: walk.steps,

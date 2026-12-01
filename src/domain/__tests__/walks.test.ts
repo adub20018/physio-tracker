@@ -6,6 +6,7 @@ import {
   walkTolerance,
   walkLengthVsPainOnset,
   walkLengthVsPeakPain,
+  walkPainBands,
   walkToleranceSeries,
   walksIn,
 } from "../walks";
@@ -259,5 +260,90 @@ describe("walkLengthVsPainOnset", () => {
 
   it("is empty when nothing has hurt yet", () => {
     expect(walkLengthVsPainOnset([day("2026-01-01", [walk(20)])])).toEqual([]);
+  });
+});
+
+describe("walkPainBands", () => {
+  it("gives each reading its own band until the next one", () => {
+    // The user's example: a 10-minute walk creeping 1 -> 2 -> 3. Painting the
+    // whole painful stretch with the peak would show red from minute 5.
+    expect(
+      walkPainBands(
+        walk(10, [
+          { minuteMark: 5, pain: 1 },
+          { minuteMark: 7, pain: 2 },
+          { minuteMark: 9, pain: 3 },
+        ]),
+      ),
+    ).toEqual([
+      { fromMinute: 0, toMinute: 5, pain: 0 },
+      { fromMinute: 5, toMinute: 7, pain: 1 },
+      { fromMinute: 7, toMinute: 9, pain: 2 },
+      { fromMinute: 9, toMinute: 10, pain: 3 },
+    ]);
+  });
+
+  it("is one pain-free band when nothing was recorded", () => {
+    expect(walkPainBands(walk(20))).toEqual([
+      { fromMinute: 0, toMinute: 20, pain: 0 },
+    ]);
+  });
+
+  it("follows pain back down when it eased off", () => {
+    expect(
+      walkPainBands(
+        walk(12, [
+          { minuteMark: 4, pain: 3 },
+          { minuteMark: 8, pain: 0 },
+        ]),
+      ),
+    ).toEqual([
+      { fromMinute: 0, toMinute: 4, pain: 0 },
+      { fromMinute: 4, toMinute: 8, pain: 3 },
+      { fromMinute: 8, toMinute: 12, pain: 0 },
+    ]);
+  });
+
+  it("sorts readings entered out of order", () => {
+    const bands = walkPainBands(
+      walk(10, [
+        { minuteMark: 8, pain: 3 },
+        { minuteMark: 4, pain: 1 },
+      ]),
+    );
+    expect(bands.map((b) => b.pain)).toEqual([0, 1, 3]);
+  });
+
+  it("covers the full duration with no gaps or overlaps", () => {
+    const bands = walkPainBands(
+      walk(10, [
+        { minuteMark: 5, pain: 1 },
+        { minuteMark: 7, pain: 2 },
+      ]),
+    );
+    expect(bands[0].fromMinute).toBe(0);
+    expect(bands[bands.length - 1].toMinute).toBe(10);
+    bands.slice(1).forEach((band, i) => {
+      expect(band.fromMinute).toBe(bands[i].toMinute);
+    });
+  });
+
+  it("drops zero-width bands when readings share a minute", () => {
+    const bands = walkPainBands(
+      walk(10, [
+        { minuteMark: 5, pain: 1 },
+        { minuteMark: 5, pain: 4 },
+      ]),
+    );
+    // The later reading wins; no empty band between them.
+    expect(bands).toEqual([
+      { fromMinute: 0, toMinute: 5, pain: 0 },
+      { fromMinute: 5, toMinute: 10, pain: 4 },
+    ]);
+  });
+
+  it("clamps a reading logged past the end of the walk", () => {
+    const bands = walkPainBands(walk(10, [{ minuteMark: 14, pain: 3 }]));
+    expect(bands).toEqual([{ fromMinute: 0, toMinute: 10, pain: 0 }]);
   });
 });

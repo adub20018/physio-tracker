@@ -87,7 +87,7 @@ Use it to answer: "Am I steadily progressing my rehabilitation program?"
 
 #### Walking tolerance
 
-Shows each walk as a bar: how long it lasted, where pain started, and how bad it got.
+Shows each walk as a bar: how long it lasted, with a coloured band from each pain reading to the next.
 
 Use it to answer: "Am I able to walk for longer before it hurts?"
 

@@ -23,12 +23,12 @@ import {
   shortDate,
 } from "./chart-theme";
 import type { WalkTolerancePoint } from "@/domain/walks";
-import { painSeverity } from "@/domain/constants";
 import {
   PainBandRects,
   SEVERITY_COLOR,
   type BarShapeProps,
 } from "./walk-pain-bands";
+import { WalkPainProgression } from "./walk-pain-progression";
 import { formatDurationMinutes } from "@/lib/duration";
 import { EmptyState } from "@/components/ui/shared/empty-state";
 import { roundUpTo, stepTicks } from "./axis-scale";
@@ -64,20 +64,10 @@ function WalkTooltipContent({
         {point.startTime && ` · ${point.startTime}`}
       </div>
       <div>Walked {formatDurationMinutes(point.durationMinutes)}</div>
-      <div>
-        {point.tolerance.atLeast
-          ? "No pain the whole way"
-          : `Pain from ${formatDurationMinutes(point.tolerance.minutes)}`}
-      </div>
-      {point.peakPain != null && (
-        <div
-          style={{
-            color: SEVERITY_COLOR[painSeverity(point.peakPain, flareThreshold)],
-          }}
-        >
-          Peak {point.peakPain}/10
-        </div>
-      )}
+      <WalkPainProgression
+        bands={point.painBands}
+        flareThreshold={flareThreshold}
+      />
       {point.steps != null && (
         <div style={{ color: "var(--muted)" }}>
           {point.steps.toLocaleString()} steps

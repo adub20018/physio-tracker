@@ -78,6 +78,29 @@ export function walkPainBands(walk: DomainWalk): PainBand[] {
   return bands;
 }
 
+// A moment during the walk where the pain level changed.
+export type PainReading = {
+  atMinute: number;
+  pain: number;
+};
+
+// The level changes in order, for reading a walk as a progression rather than
+// a single worst number. Derived from the bands, so a tooltip listing the
+// readings and a bar drawing them can never disagree. Two readings at the same
+// level in a row are one change, and a walk that never hurt has none.
+export function painProgression(bands: PainBand[]): PainReading[] {
+  const readings: PainReading[] = [];
+  // Every walk starts pain-free, so a first band above zero is itself a change.
+  let previous = 0;
+  for (const band of bands) {
+    if (band.pain !== previous) {
+      readings.push({ atMinute: band.fromMinute, pain: band.pain });
+    }
+    previous = band.pain;
+  }
+  return readings;
+}
+
 // One plotted walk: its day, where it sat in that day, and its tolerance.
 export type WalkTolerancePoint = {
   date: string;

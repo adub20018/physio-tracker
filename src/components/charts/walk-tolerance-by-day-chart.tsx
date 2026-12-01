@@ -36,6 +36,7 @@ import {
   SEVERITY_COLOR,
   type BarShapeProps,
 } from "./walk-pain-bands";
+import { WalkPainProgression } from "./walk-pain-progression";
 import { formatDurationMinutes } from "@/lib/duration";
 import { EmptyState } from "@/components/ui/shared/empty-state";
 import { roundUpTo, stepTicks } from "./axis-scale";
@@ -61,10 +62,12 @@ function DayTooltipContent({
   active,
   payload,
   walksByDate,
+  flareThreshold,
 }: {
   active?: boolean;
   payload?: { payload?: DayRow }[];
   walksByDate: Map<string, WalkTolerancePoint[]>;
+  flareThreshold: number;
 }) {
   const row = active ? payload?.[0]?.payload : undefined;
   if (!row) return null;
@@ -82,12 +85,10 @@ function DayTooltipContent({
             {formatDurationMinutes(walk.durationMinutes)}
             {walk.startTime && ` at ${walk.startTime}`}
           </div>
-          <div style={{ color: "var(--muted)" }}>
-            {walk.tolerance.atLeast
-              ? "No pain the whole way"
-              : `Pain from ${formatDurationMinutes(walk.tolerance.minutes)}`}
-            {walk.peakPain != null && ` · peak ${walk.peakPain}/10`}
-          </div>
+          <WalkPainProgression
+            bands={walk.painBands}
+            flareThreshold={flareThreshold}
+          />
           {walk.hoursSincePhysio != null && (
             <div style={{ color: "var(--faint)" }}>
               {walk.hoursSincePhysio}h after physio
@@ -273,7 +274,12 @@ export function WalkToleranceByDayChart({
             tickFormatter={(value: number) => `${value}m`}
           />
           <Tooltip
-            content={<DayTooltipContent walksByDate={walksByDate} />}
+            content={
+              <DayTooltipContent
+                walksByDate={walksByDate}
+                flareThreshold={flareThreshold}
+              />
+            }
             cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
             active={tooltipSuppressed ? false : undefined}
           />

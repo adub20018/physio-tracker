@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   averageToleranceMinutes,
   bestTolerance,
+  painProgression,
   peakWalkPain,
   walkTolerance,
   walkLengthVsPainOnset,
@@ -345,5 +346,68 @@ describe("walkPainBands", () => {
   it("clamps a reading logged past the end of the walk", () => {
     const bands = walkPainBands(walk(10, [{ minuteMark: 14, pain: 3 }]));
     expect(bands).toEqual([{ fromMinute: 0, toMinute: 10, pain: 0 }]);
+  });
+});
+
+describe("painProgression", () => {
+  it("lists each change with the minute it was read at", () => {
+    expect(
+      painProgression(
+        walkPainBands(
+          walk(10, [
+            { minuteMark: 5.5, pain: 1 },
+            { minuteMark: 6.25, pain: 2 },
+          ]),
+        ),
+      ),
+    ).toEqual([
+      { atMinute: 5.5, pain: 1 },
+      { atMinute: 6.25, pain: 2 },
+    ]);
+  });
+
+  it("is empty for a walk that never hurt", () => {
+    expect(painProgression(walkPainBands(walk(20)))).toEqual([]);
+  });
+
+  it("ignores a reading that only confirmed no pain", () => {
+    expect(
+      painProgression(walkPainBands(walk(20, [{ minuteMark: 8, pain: 0 }]))),
+    ).toEqual([]);
+  });
+
+  it("counts a level held across two readings as one change", () => {
+    expect(
+      painProgression(
+        walkPainBands(
+          walk(12, [
+            { minuteMark: 4, pain: 2 },
+            { minuteMark: 7, pain: 2 },
+          ]),
+        ),
+      ),
+    ).toEqual([{ atMinute: 4, pain: 2 }]);
+  });
+
+  it("records pain easing off as a change of its own", () => {
+    expect(
+      painProgression(
+        walkPainBands(
+          walk(12, [
+            { minuteMark: 4, pain: 3 },
+            { minuteMark: 8, pain: 0 },
+          ]),
+        ),
+      ),
+    ).toEqual([
+      { atMinute: 4, pain: 3 },
+      { atMinute: 8, pain: 0 },
+    ]);
+  });
+
+  it("keeps a reading taken at the very start", () => {
+    expect(
+      painProgression(walkPainBands(walk(10, [{ minuteMark: 0, pain: 2 }]))),
+    ).toEqual([{ atMinute: 0, pain: 2 }]);
   });
 });

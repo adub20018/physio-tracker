@@ -294,14 +294,19 @@
   min-width: 0;
 }
 
-/* A native time field sizes itself from its own shadow content, not the box we
-   give it: iOS Safari shrinks an empty one to a stub (the min-width: 0 above
-   lets it), and Chrome's inner editor ignores line-height, so it renders 2px
-   taller than the text inputs beside it. */
+/* A native time field sizes itself from its own shadow content rather than the
+   box we give it, so an empty one collapses on iOS Safari — in both axes, since
+   .p-inputtext's width: 100%/min-width: 0 above let it shrink either way. The
+   floors restate the box every other input works out for itself: line-height,
+   its own padding, its 1px border. */
 .form :global(.p-inputtext)[type="time"] {
   min-width: 100%;
+  min-height: calc(1lh + 2 * var(--p-inputtext-padding-y, 0.375rem) + 2px);
 }
 
+/* The other half of the same quirk, on Chrome: the inner editor sizes from the
+   font's own metrics and ignores line-height, rendering 2px taller than the
+   text inputs beside it. */
 .form :global(.p-inputtext)[type="time"]::-webkit-datetime-edit {
   height: 1lh;
 }

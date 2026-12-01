@@ -87,13 +87,13 @@ Use it to answer: "Am I steadily progressing my rehabilitation program?"
 
 #### Walking tolerance
 
-Shows each walk as a bar: how long it lasted, with a coloured band from each pain reading to the next.
+Shows each walk as a bar: how long it lasted, with a coloured band from each pain reading to the next. Hovering a bar lists that walk's pain readings in order, with the minute each one was taken.
 
 Use it to answer: "Am I able to walk for longer before it hurts?"
 
 #### Walking tolerance by day
 
-Shows the same walk bars, but every walk from one day shares that day's column.
+Shows the same walk bars, but every walk from one day shares that day's column. Hovering a column lists each of that day's walks with its own pain readings in order.
 
 Use it to answer: "How did my walks compare within the same day?"
 

@@ -31,34 +31,22 @@ import {
   shortDate,
 } from "./chart-theme";
 import type { WalkTolerancePoint } from "@/domain/walks";
-import { painSeverity, type PainSeverity } from "@/domain/constants";
+import {
+  PainBandRects,
+  SEVERITY_COLOR,
+  type BarShapeProps,
+} from "./walk-pain-bands";
 import { formatDurationMinutes } from "@/lib/duration";
 import { EmptyState } from "@/components/ui/shared/empty-state";
 import { roundUpTo, stepTicks } from "./axis-scale";
 import { useChartTooltipSuppression } from "./use-chart-tooltip-suppression";
 import styles from "./charts.module.css";
 
-const SEVERITY_COLOR: Record<PainSeverity, string> = {
-  none: "var(--pain-none)",
-  mild: "var(--pain-mild)",
-  elevated: "var(--pain-elevated)",
-  flare: "var(--pain-flare)",
-};
-
-const PAIN_FREE_COLOR = "var(--pain-none)";
+const PAIN_FREE_COLOR = SEVERITY_COLOR.none;
 
 // Gap between walks inside one day's column, in pixels.
 const WALK_GAP = 2;
 
-// What Recharts hands a custom bar shape. Typed narrowly: only the geometry
-// and the row are needed.
-type BarShapeProps = {
-  x?: number;
-  y?: number;
-  width?: number;
-  height?: number;
-  payload?: DayRow;
-};
 
 // Recharts needs one flat row per category, so each walk slot becomes its own
 // pair of keys. Missing slots stay undefined and simply aren't drawn.
@@ -67,8 +55,7 @@ interface DayRow {
   [key: string]: string | number | undefined;
 }
 
-const freeKey = (slot: number) => `walk${slot}Free`;
-const painKey = (slot: number) => `walk${slot}Pain`;
+const slotKey = (slot: number) => `walk${slot}`;
 
 function DayTooltipContent({
   active,
@@ -112,43 +99,47 @@ function DayTooltipContent({
   );
 }
 
-// Redraws one stacked segment at the width that day's column deserves.
-// Recharts lays the slots out evenly, so the band's left edge and full width
-// can be recovered from this slot's own x/width, then re-divided by the number
-// of walks actually logged that day.
-function makeSegmentShape(
+// Draws one walk at the width that day's column deserves, divided into its
+// pain bands. Recharts lays the slots out evenly, so the column's left edge
+// and full width are recovered from this slot's own x/width, then re-divided
+// by the number of walks actually logged that day.
+function makeWalkShape(
   slot: number,
   slotCount: number,
-  walkCountFor: (date: string) => number,
-  fillFor: (date: string) => string,
-  fillOpacity: number,
+  walksFor: (date: string) => WalkTolerancePoint[],
+  flareThreshold: number,
 ) {
-  function SegmentShape({ x, y, width, height, payload }: BarShapeProps) {
+  function WalkShape({ x, y, width, height, payload }: BarShapeProps & {
+    payload?: DayRow;
+  }) {
     if (x == null || y == null || !width || !height || height <= 0)
       return <g />;
     const date = payload?.date;
     if (typeof date !== "string") return <g />;
 
-    const walkCount = walkCountFor(date);
+    const walks = walksFor(date);
+    const walk = walks[slot];
     // This day has no walk in this slot — draw nothing rather than a sliver.
-    if (slot >= walkCount) return <g />;
+    if (!walk) return <g />;
 
-    const bandLeft = x - slot * (width + WALK_GAP);
-    const bandWidth = slotCount * width + (slotCount - 1) * WALK_GAP;
-    const barWidth = (bandWidth - (walkCount - 1) * WALK_GAP) / walkCount;
+    const columnLeft = x - slot * (width + WALK_GAP);
+    const columnWidth = slotCount * width + (slotCount - 1) * WALK_GAP;
+    const barWidth =
+      (columnWidth - (walks.length - 1) * WALK_GAP) / walks.length;
 
     return (
-      <rect
-        x={bandLeft + slot * (barWidth + WALK_GAP)}
+      <PainBandRects
+        x={columnLeft + slot * (barWidth + WALK_GAP)}
         y={y}
         width={barWidth}
         height={height}
-        fill={fillFor(date)}
-        fillOpacity={fillOpacity}
+        durationMinutes={walk.durationMinutes}
+        bands={walk.painBands}
+        flareThreshold={flareThreshold}
       />
     );
   }
-  return SegmentShape;
+  return WalkShape;
 }
 
 export function WalkToleranceByDayChart({
@@ -201,14 +192,9 @@ export function WalkToleranceByDayChart({
       const row: DayRow = { date };
       for (const slot of slots) {
         const walk = walks[slot];
-        // Undefined rather than 0: a day with one walk should leave its second
-        // slot empty, not draw a flat bar there.
-        row[freeKey(slot)] = walk?.tolerance.minutes;
-        row[painKey(slot)] = walk
-          ? walk.tolerance.atLeast
-            ? 0
-            : Math.max(0, walk.durationMinutes - walk.tolerance.minutes)
-          : undefined;
+        // Undefined rather than 0: a day with one walk should leave its
+        // second slot empty, not draw a flat bar there.
+        row[slotKey(slot)] = walk?.durationMinutes;
       }
       return row;
     });
@@ -216,13 +202,8 @@ export function WalkToleranceByDayChart({
   const maxMinutes = Math.max(...points.map((p) => p.durationMinutes));
   const yMax = roundUpTo(Math.max(maxMinutes * 1.1, 5), 5);
 
-  const walkCountFor = (date: string) => walksByDate.get(date)?.length ?? 0;
+  const walksFor = (date: string) => walksByDate.get(date) ?? [];
 
-  const severityAt = (date: string, slot: number): PainSeverity => {
-    const walk = walksByDate.get(date)?.[slot];
-    if (!walk || walk.peakPain == null) return "none";
-    return painSeverity(walk.peakPain, flareThreshold);
-  };
 
   return (
     <div className={fillHeight ? styles.fill : undefined}>
@@ -248,7 +229,7 @@ export function WalkToleranceByDayChart({
               className={styles.legendSwatch}
               style={{ background: SEVERITY_COLOR.flare }}
             />
-            After pain started (colour = peak)
+            Pain level, from mild to flare
           </span>
           {maxWalksInADay > 1 && (
             <span className={styles.legendItem}>
@@ -300,40 +281,23 @@ export function WalkToleranceByDayChart({
               painful halves of a walk, different ids sit side by side. The
               custom shape then widens each to fill the column when that day
               logged fewer walks than the busiest one. */}
-          {slots.map((slot) => [
+          {/* One bar per walk slot; its shape paints that walk's bands. */}
+          {slots.map((slot) => (
             <Bar
-              key={freeKey(slot)}
-              dataKey={freeKey(slot)}
-              stackId={`walk-${slot}`}
-              shape={makeSegmentShape(
+              key={slotKey(slot)}
+              dataKey={slotKey(slot)}
+              shape={makeWalkShape(
                 slot,
                 slots.length,
-                walkCountFor,
-                () => PAIN_FREE_COLOR,
-                0.75,
+                walksFor,
+                flareThreshold,
               )}
               isAnimationActive={!compact}
               animationBegin={0}
               animationDuration={300}
               animationEasing="linear"
-            />,
-            <Bar
-              key={painKey(slot)}
-              dataKey={painKey(slot)}
-              stackId={`walk-${slot}`}
-              shape={makeSegmentShape(
-                slot,
-                slots.length,
-                walkCountFor,
-                (date) => SEVERITY_COLOR[severityAt(date, slot)],
-                0.85,
-              )}
-              isAnimationActive={!compact}
-              animationBegin={0}
-              animationDuration={300}
-              animationEasing="linear"
-            />,
-          ])}
+            />
+          ))}
         </BarChart>
       </ResponsiveContainer>
     </div>

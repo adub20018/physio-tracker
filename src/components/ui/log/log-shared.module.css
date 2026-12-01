@@ -294,6 +294,18 @@
   min-width: 0;
 }
 
+/* A native time field sizes itself from its own shadow content, not the box we
+   give it: iOS Safari shrinks an empty one to a stub (the min-width: 0 above
+   lets it), and Chrome's inner editor ignores line-height, so it renders 2px
+   taller than the text inputs beside it. */
+.form :global(.p-inputtext)[type="time"] {
+  min-width: 100%;
+}
+
+.form :global(.p-inputtext)[type="time"]::-webkit-datetime-edit {
+  height: 1lh;
+}
+
 .field,
 .exerciseHeader > :first-child {
   min-width: 0;

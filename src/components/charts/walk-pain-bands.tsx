@@ -5,16 +5,9 @@
 // applied from the moment pain started. A walk that crept 1 -> 2 -> 3 is three
 // bands, each starting where that reading was taken.
 import type { PainBand } from "@/domain/walks";
-import { painSeverity, type PainSeverity } from "@/domain/constants";
+import { painBandColor } from "./pain-ramp";
 
-// Reuses the app-wide severity palette, so a red band here means the same
-// thing as a red cell on the calendar.
-export const SEVERITY_COLOR: Record<PainSeverity, string> = {
-  none: "var(--pain-none)",
-  mild: "var(--pain-mild)",
-  elevated: "var(--pain-elevated)",
-  flare: "var(--pain-flare)",
-};
+export { SEVERITY_COLOR } from "./pain-ramp";
 
 // Recharts hands a custom bar shape its geometry and row; typed narrowly
 // because only these are needed.
@@ -24,6 +17,10 @@ export type BarShapeProps = {
   width?: number;
   height?: number;
 };
+
+// One opacity for every band: the colour already carries the level, and two
+// different opacities meeting made the join between bands more obvious.
+const BAND_OPACITY = 0.85;
 
 export function PainBandRects({
   x,
@@ -43,23 +40,29 @@ export function PainBandRects({
   flareThreshold: number;
 }) {
   if (durationMinutes <= 0 || height <= 0) return null;
-  const pxPerMinute = height / durationMinutes;
+
+  // SVG y grows downward, so the bar's bottom edge is minute zero. Edges are
+  // rounded to whole pixels: adjacent bands are already exactly flush in
+  // maths, but antialiasing a fractional edge twice leaves a pale seam between
+  // them. Integer edges share a pixel boundary and composite cleanly.
+  const edgeFor = (minute: number) =>
+    Math.round(y + height - (minute / durationMinutes) * height);
 
   return (
     <>
       {bands.map((band) => {
-        const bandHeight = (band.toMinute - band.fromMinute) * pxPerMinute;
+        const top = edgeFor(band.toMinute);
+        const bandHeight = edgeFor(band.fromMinute) - top;
         if (bandHeight <= 0) return null;
         return (
           <rect
             key={band.fromMinute}
             x={x}
-            // SVG y grows downward, so the bar's bottom edge is minute zero.
-            y={y + height - band.toMinute * pxPerMinute}
+            y={top}
             width={width}
             height={bandHeight}
-            fill={SEVERITY_COLOR[painSeverity(band.pain, flareThreshold)]}
-            fillOpacity={band.pain > 0 ? 0.85 : 0.75}
+            fill={painBandColor(band.pain, flareThreshold)}
+            fillOpacity={BAND_OPACITY}
           />
         );
       })}

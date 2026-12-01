@@ -229,7 +229,7 @@ export function WalkToleranceByDayChart({
               className={styles.legendSwatch}
               style={{ background: SEVERITY_COLOR.flare }}
             />
-            After pain started (colour = peak)
+            Pain level, from mild to flare
           </span>
           {maxWalksInADay > 1 && (
             <span className={styles.legendItem}>

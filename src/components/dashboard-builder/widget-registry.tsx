@@ -24,6 +24,8 @@ import { ProgressionChart } from "@/components/charts/progression-chart";
 import { CalendarHeatmap } from "@/components/charts/calendar-heatmap";
 import { WorkloadRatioChart } from "@/components/charts/workload-ratio-chart";
 import { LoadZoneChart } from "@/components/charts/load-zone-chart";
+import { WalkToleranceChart } from "@/components/charts/walk-tolerance-chart";
+import { WalkToleranceByDayChart } from "@/components/charts/walk-tolerance-by-day-chart";
 import { LagScatter } from "@/components/charts/scatter/lag-scatter";
 import { MultiScatter } from "@/components/charts/scatter/multi-scatter";
 import { PainCandleChart } from "@/components/charts/pain-candle-chart";
@@ -743,6 +745,58 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
     ),
   },
   {
+    type: "chart-walk-tolerance",
+    label: "Walking tolerance",
+    category: "Dashboard charts",
+    defaultSize: { w: 12, h: 18 },
+    bounds: CHART_BOUNDS,
+    mobileDefaultSize: { w: 2, h: 18 },
+    mobileBounds: MOBILE_CHART_BOUNDS,
+    hint: 'Shows each walk as a bar: how long it lasted, where pain started, and how bad it got.\n\nUse it to answer: "Am I able to walk for longer before it hurts?"',
+    definitionId: DEFINITION_IDS.walkingTolerance,
+    render: (bundle, ctx) => (
+      <RangedChart
+        ctx={ctx}
+        fullData={bundle.fullWalkTolerance}
+        renderChart={(data) => (
+          <WalkToleranceChart
+            points={data}
+            flareThreshold={ctx.flareThreshold}
+            fillHeight={ctx.fillHeight}
+            compact={ctx.compact}
+            hideLegend={ctx.hideLegend}
+          />
+        )}
+      />
+    ),
+  },
+  {
+    type: "chart-walk-tolerance-by-day",
+    label: "Walking tolerance by day",
+    category: "Dashboard charts",
+    defaultSize: { w: 12, h: 18 },
+    bounds: CHART_BOUNDS,
+    mobileDefaultSize: { w: 2, h: 18 },
+    mobileBounds: MOBILE_CHART_BOUNDS,
+    hint: 'Shows the same walk bars, but every walk from one day shares that day\'s column.\n\nUse it to answer: "How did my walks compare within the same day?"',
+    definitionId: DEFINITION_IDS.walkingTolerance,
+    render: (bundle, ctx) => (
+      <RangedChart
+        ctx={ctx}
+        fullData={bundle.fullWalkTolerance}
+        renderChart={(data) => (
+          <WalkToleranceByDayChart
+            points={data}
+            flareThreshold={ctx.flareThreshold}
+            fillHeight={ctx.fillHeight}
+            compact={ctx.compact}
+            hideLegend={ctx.hideLegend}
+          />
+        )}
+      />
+    ),
+  },
+  {
     type: "chart-workload-ratio",
     label: "Workload ratio (ACWR)",
     category: "Dashboard charts",
@@ -841,6 +895,63 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
   },
 
   // ── Insights charts ──────────────────────────────────────────────────
+  {
+    type: "scatter-walk-length-peak-pain",
+    label: "Walk length vs peak pain",
+    category: "Insights charts",
+    defaultSize: { w: 6, h: 18 },
+    bounds: CHART_BOUNDS,
+    mobileDefaultSize: { w: 2, h: 18 },
+    mobileBounds: MOBILE_CHART_BOUNDS,
+    hint: 'Shows the relationship between how long a walk was and the worst pain it reached.\n\nUse it to answer: "Do longer walks hurt more?"',
+    definitionId: DEFINITION_IDS.walkingTolerance,
+    render: (bundle, ctx) => (
+      <RangedChart
+        ctx={ctx}
+        fullData={bundle.walkLengthVsPeakPainPoints}
+        renderCaption={(data) => <ScatterCaption points={data} />}
+        renderChart={(data) => (
+          <LagScatter
+            points={data}
+            xLabel="Walk length (min)"
+            yLabel="Peak pain"
+            autoScaleYAxis={ctx.autoScaleYAxis}
+            fillHeight={ctx.fillHeight}
+            compact={ctx.compact}
+          />
+        )}
+      />
+    ),
+  },
+  {
+    type: "scatter-walk-length-onset",
+    label: "Walk length vs pain onset",
+    category: "Insights charts",
+    defaultSize: { w: 6, h: 18 },
+    bounds: CHART_BOUNDS,
+    mobileDefaultSize: { w: 2, h: 18 },
+    mobileBounds: MOBILE_CHART_BOUNDS,
+    hint: 'Shows the relationship between how long a walk was and how far in the pain started. Only walks that hurt are plotted.\n\nUse it to answer: "Does pain start later on the days I walk further?"',
+    definitionId: DEFINITION_IDS.walkingTolerance,
+    render: (bundle, ctx) => (
+      <RangedChart
+        ctx={ctx}
+        fullData={bundle.walkLengthVsOnsetPoints}
+        renderCaption={(data) => <ScatterCaption points={data} />}
+        renderChart={(data) => (
+          <LagScatter
+            points={data}
+            xLabel="Walk length (min)"
+            yLabel="Pain started (min)"
+            // Minutes, not the 0-10 pain scale the fixed domain assumes.
+            autoScaleYAxis
+            fillHeight={ctx.fillHeight}
+            compact={ctx.compact}
+          />
+        )}
+      />
+    ),
+  },
   {
     type: "scatter-steps-morning",
     label: "Steps vs next-morning pain",

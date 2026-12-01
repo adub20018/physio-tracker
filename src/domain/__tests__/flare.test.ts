@@ -13,6 +13,7 @@ function day(date: string, pains: [number | null, number | null, number | null])
     painNight: pains[2],
     sleepHours: null,
     exercises: [],
+    walks: [],
   };
 }
 

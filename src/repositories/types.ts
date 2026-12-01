@@ -22,7 +22,7 @@ export type DailyLogWithExercises = DailyLog & {
   walks: WalkWithPainPoints[];
 };
 
-export type WalkInput = Omit<NewWalk, "id" | "dailyLogId"> & {
+export type WalkInput = Omit<NewWalk, "id" | "dailyLogId" | "sortOrder"> & {
   painPoints: Omit<NewWalkPainPoint, "id" | "walkId">[];
 };
 

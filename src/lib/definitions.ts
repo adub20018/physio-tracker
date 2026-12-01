@@ -332,6 +332,23 @@ export const DEFINITION_GROUPS: DefinitionGroup[] = [
         ],
       },
       {
+        id: "walking-tolerance",
+        name: "Walking tolerance",
+        kind: "derived",
+        summary: "How long a walk lasted before pain started.",
+        collection:
+          "Taken from each timed walk: the earliest pain reading above 0, measured in minutes from when that walk began.",
+        formula:
+          "earliest pain reading above 0 — or the whole walk's duration when none was recorded",
+        meaning:
+          "A step count can't tell a thousand steps in ten trips to the kitchen from one continuous walk, and for a tendon those are different loads entirely. Time before onset measures the thing that actually changes as the tendon tolerates more.",
+        notes: [
+          "A walk that finished without pain is recorded as 'at least' its duration — the limit was never reached, so its bar is drawn with no painful segment rather than level with a walk that hurt at the same minute.",
+          "A reading of 0 means 'checked and it didn't hurt', so it doesn't count as onset.",
+          "Measured per walk, not per day: two walks on one day can differ sharply, and averaging them hides exactly the variation worth looking at.",
+        ],
+      },
+      {
         id: "workload-zones",
         name: "Workload zones",
         kind: "derived",
@@ -419,6 +436,7 @@ export const DEFINITION_IDS = {
   pearson: "pearson-r",
   nextDayLag: "next-day-lag",
   weeklyAverages: "weekly-averages",
+  walkingTolerance: "walking-tolerance",
 } as const;
 
 export function definitionHref(id: string): string {

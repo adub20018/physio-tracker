@@ -12,6 +12,7 @@ function day(date: string, overrides: Partial<DomainDay> = {}): DomainDay {
     painNight: null,
     sleepHours: null,
     exercises: [],
+    walks: [],
     ...overrides,
   };
 }

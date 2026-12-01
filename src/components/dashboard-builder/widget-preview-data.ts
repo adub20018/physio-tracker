@@ -1,6 +1,6 @@
 // Fabricated data for the Add-widget picker's live previews (60 days of steps/pain/sleep/exercises,
 // run through the same buildChartDataBundle real dashboards use), built from sine waves so it's deterministic.
-import type { DomainDay, DomainExercise } from "@/domain/types";
+import type { DomainDay, DomainExercise, DomainWalk } from "@/domain/types";
 import { buildWidgetDataBundle } from "@/lib/widget-data";
 import { addDays } from "@/domain/lag";
 import {
@@ -71,8 +71,70 @@ function buildMockDays(): DomainDay[] {
           },
         ];
 
+    // Walking tolerance improving across the window, with the later walks
+    // finishing pain-free — the "at least this long" case the tolerance chart
+    // has to distinguish from a walk that actually hurt.
+    const walkMinutes = clamp(7 + recovery * 16 + wave(i, 7, 2), 4, 26);
+    const painOnset = clamp(4 + recovery * 20 + wave(i, 5, 2.5) - flareBump * 2, 1.5, 32);
+    const stayedPainFree = painOnset >= walkMinutes;
+    // Roughly every third walking day gets a second, shorter post-physio walk
+    // that hurts sooner — the pattern the grouped-by-day chart exists for.
+    const hasSecondWalk = !isRestDay && i % 3 === 1;
+    const secondMinutes = clamp(walkMinutes * 0.55, 3, 14);
+    const secondOnset = clamp(painOnset * 0.5, 1, secondMinutes);
+
+    const walks: DomainWalk[] = isRestDay
+      ? []
+      : [
+          {
+            durationMinutes: Number(walkMinutes.toFixed(2)),
+            steps: Math.round(walkMinutes * 108),
+            stepsBefore: Math.round(steps * 0.35),
+            startTime: i % 2 === 0 ? "08:15" : "17:40",
+            physioTiming: i % 3 === 0 ? "before" : "after",
+            hoursSincePhysio: i % 3 === 0 ? null : 2.5,
+            painAfter: stayedPainFree ? null : roundPain(basePain + 0.5),
+            painDurationMinutes: stayedPainFree ? null : 20 + (i % 3) * 15,
+            painPoints: stayedPainFree
+              ? []
+              : [
+                  {
+                    minuteMark: Number(painOnset.toFixed(2)),
+                    pain: roundPain(1 + flareBump * 0.5),
+                  },
+                  {
+                    minuteMark: Number(
+                      Math.min(painOnset + 3, walkMinutes).toFixed(2),
+                    ),
+                    pain: roundPain(2 + flareBump * 0.6),
+                  },
+                ],
+          },
+          ...(hasSecondWalk
+            ? [
+                {
+                  durationMinutes: Number(secondMinutes.toFixed(2)),
+                  steps: Math.round(secondMinutes * 104),
+                  stepsBefore: Math.round(steps * 0.72),
+                  startTime: "16:20",
+                  physioTiming: "after" as const,
+                  hoursSincePhysio: 1.5,
+                  painAfter: roundPain(basePain + 1),
+                  painDurationMinutes: 35,
+                  painPoints: [
+                    {
+                      minuteMark: Number(secondOnset.toFixed(2)),
+                      pain: roundPain(1.5 + flareBump * 0.5),
+                    },
+                  ],
+                },
+              ]
+            : []),
+        ];
+
     days.push({
       date,
+      walks,
       steps,
       painMorning,
       painDaytime,

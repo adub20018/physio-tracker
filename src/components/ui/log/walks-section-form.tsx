@@ -53,7 +53,8 @@ function validateWalks(walks: WalkDraft[]): WalkFieldErrors[] {
     if (walk.durationText.trim() === "") {
       errors.durationText = "How long did you walk for?";
     } else if (duration == null) {
-      errors.durationText = "Use 6:13 or 6.2.";
+      errors.durationText =
+        "Use mm:ss (6:13), h:mm:ss (1:30:00), or minutes (6.2).";
     }
     if (walk.startTime !== "" && !TIME_PATTERN.test(walk.startTime)) {
       errors.startTime = "Use a 24-hour time like 07:30.";
@@ -64,7 +65,8 @@ function validateWalks(walks: WalkDraft[]): WalkFieldErrors[] {
     const points = walk.painPoints;
     const minutes = points.map((p) => parseDurationMinutes(p.minuteText));
     if (points.some((p, i) => p.pain == null || minutes[i] == null)) {
-      errors.painPoints = "Every reading needs a time (6:13 or 6.2) and a level.";
+      errors.painPoints =
+        "Every reading needs a time (mm:ss, like 4:36) and a level.";
     } else if (
       duration != null &&
       minutes.some((m) => m != null && m > duration)
@@ -206,9 +208,13 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     placeholder="6:13"
                     invalid={!!err.durationText}
                   />
-                  {err.durationText && (
+                  {err.durationText ? (
                     <span className={styles.fieldError}>
                       {err.durationText}
+                    </span>
+                  ) : (
+                    <span className={styles.hint}>
+                      mm:ss — use h:mm:ss past an hour
                     </span>
                   )}
                 </div>
@@ -218,7 +224,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     htmlFor={`walk-steps-${i}`}
                     className={styles.fieldLabel}
                   >
-                    Steps on this walk (optional)
+                    Steps
                   </Label>
                   <NumberField
                     id={`walk-steps-${i}`}
@@ -236,7 +242,7 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     htmlFor={`steps-before-${i}`}
                     className={styles.fieldLabel}
                   >
-                    Steps before walk (optional)
+                    Steps prior
                   </Label>
                   <NumberField
                     id={`steps-before-${i}`}
@@ -254,12 +260,16 @@ export function WalksSectionForm({ init }: { init: WalksSectionInit }) {
                     htmlFor={`start-time-${i}`}
                     className={styles.fieldLabel}
                   >
-                    Started at (optional)
+                    Started at
                   </Label>
+                  {/* A native time field: on a phone this opens the OS time
+                      picker, where a plain text input offers a numeric keypad
+                      with no colon. Its value is always 24-hour "HH:MM" even
+                      where the device shows AM/PM, so what we store and
+                      validate is unchanged. */}
                   <InputText
                     id={`start-time-${i}`}
-                    placeholder="07:30"
-                    inputMode="numeric"
+                    type="time"
                     value={walk.startTime}
                     invalid={!!err.startTime}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>

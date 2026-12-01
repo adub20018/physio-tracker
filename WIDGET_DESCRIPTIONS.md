@@ -9,8 +9,8 @@ Reference doc, kept for planning what to build next. It is not loaded by the app
 so it can go stale — regenerate it from those two files rather than editing here
 and expecting the app to follow.
 
-- **27 widgets**: 6 stat tiles, 11 dashboard charts, 10 insights charts
-- **24 variables**: 9 logged, 15 derived
+- **31 widgets**: 6 stat tiles, 13 dashboard charts, 12 insights charts
+- **25 variables**: 9 logged, 16 derived
 
 ---
 
@@ -85,6 +85,18 @@ Shows how your rehabilitation program has progressed by tracking exercise intens
 
 Use it to answer: "Am I steadily progressing my rehabilitation program?"
 
+#### Walking tolerance
+
+Shows each walk as a bar: how long it lasted, where pain started, and how bad it got.
+
+Use it to answer: "Am I able to walk for longer before it hurts?"
+
+#### Walking tolerance by day
+
+Shows the same walk bars, but every walk from one day shares that day's column.
+
+Use it to answer: "How did my walks compare within the same day?"
+
 #### Workload ratio (ACWR)
 
 Shows your recent physio load and steps as a multiple of the 28-day baseline you've built up to, with the usual steady range shaded.
@@ -130,6 +142,18 @@ Use it to answer: "When was my pain better or worse?"
 ### Insights charts
 
 Relationships between two variables, plus the two report widgets.
+
+#### Walk length vs peak pain
+
+Shows the relationship between how long a walk was and the worst pain it reached.
+
+Use it to answer: "Do longer walks hurt more?"
+
+#### Walk length vs pain onset
+
+Shows the relationship between how long a walk was and how far in the pain started. Only walks that hurt are plotted.
+
+Use it to answer: "Does pain start later on the days I walk further?"
 
 #### Steps vs next-morning pain
 
@@ -393,6 +417,17 @@ The same ratio, with recent days counting for more than old ones.
 - Needs the same warm-up before it appears, but counts logged days in total rather than within a window: an exponential average never forgets a day, so intermittent logging still builds a baseline.
 - An unlogged day carries both averages forward untouched rather than decaying them — same reasoning as everywhere else here.
 
+#### Walking tolerance · derived
+
+How long a walk lasted before pain started.
+
+- **Built from:** Taken from each timed walk: the earliest pain reading above 0, measured in minutes from when that walk began.
+- **Formula:** `earliest pain reading above 0 — or the whole walk's duration when none was recorded`
+- **Why it helps:** A step count can't tell a thousand steps in ten trips to the kitchen from one continuous walk, and for a tendon those are different loads entirely. Time before onset measures the thing that actually changes as the tendon tolerates more.
+- A walk that finished without pain is recorded as 'at least' its duration — the limit was never reached, so its bar is solid green rather than drawn level with a walk that hurt at the same minute.
+- A reading of 0 means 'checked and it didn't hurt', so it doesn't count as onset.
+- Measured per walk, not per day: two walks on one day can differ sharply, and averaging them hides exactly the variation worth looking at.
+
 #### Workload zones · derived
 
 The bands the workload ratio is read against.
@@ -471,6 +506,8 @@ widget ideas are most likely to be worth something.
 | Next-day pairing | Load vs next-day pain, all six scatters |
 | Correlation (r) | all six scatters (as a caption) |
 | Weekly averages | Weekly report card |
+| Timed walks | Walking tolerance, Walking tolerance by day, Walk length vs peak pain, Walk length vs pain onset |
+| Walking tolerance | Walking tolerance, Walking tolerance by day, Walk length vs pain onset |
 
 Gaps worth noting:
 
@@ -485,3 +522,7 @@ Gaps worth noting:
   everywhere. No widget shows one named exercise's own progression.
 - **Sleep** never enters the workload model, though it's a recognised recovery
   input.
+- **Walk context is logged but unplotted.** Steps before a walk, time of day and
+  hours since physio are all recorded on each walk and nothing charts them yet —
+  the obvious next step is scatters of tolerance against each.
+- **Pain after a walk and how long it lasted** are recorded but not yet charted.

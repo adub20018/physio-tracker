@@ -17,6 +17,20 @@ export function toDomainDay(log: DailyLogWithExercises): DomainDay {
       intensityMin: ex.intensityMin,
       intensityMax: ex.intensityMax,
     })),
+    walks: log.walks.map((walk) => ({
+      durationMinutes: walk.durationMinutes,
+      steps: walk.steps,
+      stepsBefore: walk.stepsBefore,
+      startTime: walk.startTime,
+      physioTiming: walk.physioTiming,
+      hoursSincePhysio: walk.hoursSincePhysio,
+      painAfter: walk.painAfter,
+      painDurationMinutes: walk.painDurationMinutes,
+      painPoints: walk.painPoints.map((point) => ({
+        minuteMark: point.minuteMark,
+        pain: point.pain,
+      })),
+    })),
   };
 }
 

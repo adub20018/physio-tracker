@@ -13,6 +13,7 @@ import {
   type Walk,
   type WalkPainPoint,
 } from "@/db/schema";
+import { byTimeOfDay } from "@/repositories/walk-order";
 import type {
   DailyLogInput,
   DailyLogRepository,
@@ -26,11 +27,11 @@ import type {
 function buildWalkRows(input: WalkInput[], dailyLogId: string) {
   const walkRows: NewWalk[] = [];
   const pointRows: NewWalkPainPoint[] = [];
-  for (const { painPoints, ...walk } of input) {
+  input.forEach(({ painPoints, ...walk }, sortOrder) => {
     const id = crypto.randomUUID();
-    walkRows.push({ ...walk, id, dailyLogId });
+    walkRows.push({ ...walk, id, dailyLogId, sortOrder });
     for (const point of painPoints) pointRows.push({ ...point, walkId: id });
-  }
+  });
   return { walkRows, pointRows };
 }
 
@@ -45,7 +46,7 @@ function groupWalks(
     list.push(point);
     byWalkId.set(point.walkId, list);
   }
-  return walkRows.map((walk) => ({
+  return [...walkRows].sort(byTimeOfDay).map((walk) => ({
     ...walk,
     painPoints: (byWalkId.get(walk.id) ?? []).sort(
       (a, b) => a.minuteMark - b.minuteMark,
